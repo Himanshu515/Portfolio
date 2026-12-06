@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% set section = 'site' %}{% set site_tab = item.section %}
+{% block title %}{{ 'Add' if is_new else 'Edit' }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.site_list', section=item.section) }}">&larr; Back to the list</a>
+<h1>{% if is_new %}Add {{ 'a mini project' if item.section == 'works' else 'an app' }}{% else %}{{ item.title }}{% endif %}</h1>
+{% if not is_new %}<p class="muted"><a href="/{{ item.slug }}.html" target="_blank" rel="noopener">View its page on the website</a></p>{% endif %}
+{% if error %}<p class="banner bad" role="alert">{{ error }}</p>{% endif %}
+
+<form class="editor" method="post" enctype="multipart/form-data" action="{{ url_for('admin.site_new', section=item.section) if is_new else url_for('admin.site_item', slug=item.slug) }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+  <section class="card">
+    <label class="field"><span>Title</span><input type="text" name="title" value="{{ item.title }}" maxlength="100" required></label>
+    {% if item.section == 'works' %}
+    <label class="field"><span>Short text on its card</span><textarea name="text" rows="3" maxlength="600" data-grow>{{ item.text }}</textarea></label>
+    <div class="field"><span>Category</span>
+      <select name="cat" aria-label="Category">{% for c in cats %}<option value="{{ c }}"{{ ' selected' if c == item.cat }}>{{ c }}</option>{% endfor %}</select>
+      <input type="text" name="cat_new" placeholder="...or type a new category" maxlength="30" aria-label="New category">
+    </div>
+    {% else %}
+    <label class="field"><span>Genre</span><input type="text" name="genre" value="{{ item.genre }}" maxlength="40"></label>
+    {% endif %}
+    <label class="field"><span>Tools (separate with commas)</span><input type="text" name="tools" value="{{ item.tools|join(', ') }}" maxlength="200"></label>
+  </section>
+
+  <section class="card">
+    <h2>Its own page</h2>
+    <label class="field"><span>Description</span><textarea name="desc" rows="6" maxlength="4000" data-grow>{{ item.desc }}</textarea></label>
+    <label class="field"><span>Line above the pictures (optional)</span><input type="text" name="note" value="{{ item.note }}" maxlength="600"></label>
+  </section>
+
+  <section class="card">
+    <h2>Pictures and videos</h2>
+    <div class="field"><span>Cover picture{% if is_new %} (needed){% endif %}</span>
+      {% if item.img %}<img class="cover-prev" src="{{ url_for('static', filename='assets/images/' + item.img) }}" alt="Current cover">{% endif %}
+      <input type="file" name="cover" accept="image/png,image/jpeg,image/webp,image/gif">
+      <small class="muted">The picture on the card and at the top of the page. Choosing a new file replaces it.</small>
+    </div>
+    <div class="field"><span>Screenshots</span>
+      {% if item.images %}<ul class="shots">{% for n in item.images %}
+        <li><img src="{{ url_for('static', filename='assets/images/' + n) }}" alt="" loading="lazy"><label class="check"><input type="checkbox" name="images_remove" value="{{ n }}"> Remove</label></li>
+      {% endfor %}</ul>{% endif %}
+      <input type="file" name="images_add" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+      <small class="muted">You can choose several at once.</small>
+    </div>
+    <div class="field"><span>Videos</span>
+      {% if item.videos %}<ul class="files">{% for n in item.videos %}
+        <li><code>{{ n }}</code> <label class="check"><input type="checkbox" name="videos_remove" value="{{ n }}"> Remove</label></li>
+      {% endfor %}</ul>{% endif %}
+      <input type="file" name="videos_add" accept="video/mp4,video/webm" multiple>
+      <small class="muted">MP4 or WebM, up to 60 MB each.</small>
+    </div>
+  </section>
+
+  {% if item.section == 'works' %}
+  <section class="card">
+    <h2>Play in the browser (optional)</h2>
+    <p class="muted">Upload one self-contained HTML file and visitors can play it on this project's page.</p>
+    {% if item.play or item.play_file %}<p><span class="tag ok">has a playable version</span> <label class="check"><input type="checkbox" name="web_remove" value="1"> Remove it</label></p>{% endif %}
+    <input type="file" name="web" accept=".html,text/html">
+    <label class="field"><span>Note under the game</span><textarea name="play_note" rows="2" maxlength="600" data-grow>{{ item.play_note }}</textarea></label>
+  </section>
+  {% endif %}
+
+  <section class="card"><label class="check"><input type="checkbox" name="hidden" value="1"{{ ' checked' if item.hidden }}> Hide it from visitors (nothing is deleted)</label></section>
+
+  <div class="actionbar">
+    <button class="btn primary" type="submit">{{ 'Add it' if is_new else 'Save changes' }}</button>
+    <a class="btn ghost" href="{{ url_for('admin.site_list', section=item.section) }}">Cancel</a>
+    {% if not is_new %}<a class="btn danger" href="{{ url_for('admin.site_delete', slug=item.slug) }}">Delete&hellip;</a>{% endif %}
+  </div>
+</form>
+{% endblock %}

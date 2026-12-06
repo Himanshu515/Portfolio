@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% block title %}Pair this browser{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Pair this browser</h1>
+  <p class="muted">The admin portal only opens in browsers you have paired. Get a one-time code by running <code>python3 admin_setup.py</code> in your PythonAnywhere console, then enter it here.</p>
+  {% if error %}<p class="banner bad" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('admin.pair') }}" autocomplete="off">
+    <label class="field"><span>Pairing code</span>
+      <input name="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required autofocus></label>
+    <label class="field"><span>Name for this browser (optional)</span>
+      <input name="label" type="text" maxlength="40" placeholder="{{ 'My phone' if in_app else 'My PC' }}"></label>
+    <button class="btn primary" type="submit">Pair this browser</button>
+  </form>
+</section>
+{% endblock %}

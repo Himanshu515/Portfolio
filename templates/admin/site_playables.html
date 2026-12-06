@@ -1,0 +1,72 @@
+{% extends "admin/base.html" %}
+{% set section = 'site' %}{% set site_tab = 'playables' %}
+{% block title %}Playables{% endblock %}
+{% block content %}
+<h1>Playables</h1>
+{% if ok %}<p class="banner ok" role="status">{{ ok }}</p>{% endif %}
+{% if error %}<p class="banner bad" role="alert">{{ error }}</p>{% endif %}
+
+<section class="card">
+  <h2>From Playframe Interactive</h2>
+  {% include "admin/_pf_status.html" %}
+  {% if in_app %}
+  <p><a class="btn primary" href="hjapp://sync-playframe">Sync now</a></p>
+  <p class="muted">Your phone downloads what is new on Playframe and adds it here. It also does this by itself about every 15 minutes.</p>
+  {% else %}
+  <p class="muted">The sync runs from the Android app (Playables &rarr; Sync now). It needs your phone because a free PythonAnywhere account cannot visit Playframe itself.</p>
+  {% endif %}
+  <details class="more">
+    <summary>Playframe settings</summary>
+    <form method="post" action="{{ url_for('admin.site_playframe_save') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field"><span>Playframe website address</span><input type="text" name="url" value="{{ pfs.url }}" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="120"></label>
+      <label class="field"><span>Page that lists the playables</span><input type="text" name="page" value="{{ pfs.page }}" autocapitalize="none" spellcheck="false" maxlength="100"></label>
+      <label class="check"><input type="checkbox" name="auto" value="1"{{ ' checked' if pfs.auto }}> Copy new playables automatically</label>
+      <p><button class="btn" type="submit">Save settings</button></p>
+    </form>
+    <form method="post" action="{{ url_for('admin.site_playframe_pull') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <p class="muted">If this website's server ever gets unrestricted internet access (a paid PythonAnywhere plan), it can sync by itself:</p>
+      <button class="btn ghost" type="submit">Try a sync from the server</button>
+    </form>
+  </details>
+</section>
+
+<section class="card">
+  <h2>Add your own playable</h2>
+  <form method="post" action="{{ url_for('admin.site_playable_add') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>Name</span><input type="text" name="title" maxlength="100" required></label>
+    <label class="field"><span>HTML file</span><input type="file" name="file" accept=".html,text/html" required><small class="muted">One self-contained HTML file, up to 5 MB.</small></label>
+    <button class="btn primary" type="submit">Add the playable</button>
+  </form>
+</section>
+
+<h2>On the website ({{ items|length }})</h2>
+<ul class="rows play-rows">
+  {% for p in items %}
+  <li class="r{{ ' off' if p.hidden or p.gone }}">
+    <div class="r__main r__main--form">
+      <form class="rename" method="post" action="{{ url_for('admin.site_playable_save', slug=p.slug) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="text" name="title" value="{{ p.title }}" maxlength="100" aria-label="Name of {{ p.title }}">
+        <button class="btn" type="submit">Rename</button>
+      </form>
+      <small class="muted">
+        {% if p.source == 'playframe' %}<span class="tag">from Playframe</span>{% else %}<span class="tag">yours</span>{% endif %}
+        {% if p.gone %}<span class="tag warn">no longer on Playframe</span>{% endif %}
+        {% if p.hidden %}<span class="tag warn">hidden</span>{% endif %}
+        {% if p.note %}{{ p.note }}{% endif %}
+        {% if not (p.hidden or p.gone) %}<a href="{{ url_for('play', slug=p.slug) }}" target="_blank" rel="noopener">open</a>{% endif %}
+      </small>
+    </div>
+    <div class="r__act">
+      <form method="post" action="{{ url_for('admin.site_playable_move', slug=p.slug) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="dir" value="up"><button class="icon" type="submit" aria-label="Move up"{{ ' disabled' if loop.first }}>&#9650;</button></form>
+      <form method="post" action="{{ url_for('admin.site_playable_move', slug=p.slug) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="dir" value="down"><button class="icon" type="submit" aria-label="Move down"{{ ' disabled' if loop.last }}>&#9660;</button></form>
+      <form method="post" action="{{ url_for('admin.site_playable_toggle', slug=p.slug) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" type="submit">{{ 'Show' if (p.hidden or p.gone) else 'Hide' }}</button></form>
+      <a class="btn danger" href="{{ url_for('admin.site_playable_delete', slug=p.slug) }}" aria-label="Delete {{ p.title }}">Delete</a>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

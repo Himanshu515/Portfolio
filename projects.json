@@ -1,0 +1,211 @@
+{
+  "tictactoe": {
+    "num": "001",
+    "title": "Tic Tac Toe",
+    "desc": "Tic-Tac-Toe is a simple and fun game for 2 players, X and O. It is played on a 3x3 grid. Each player's goal is to make 3 in a row. Typically, X starts first, but in Gametable's Tabletop Tic Tac Toe, Player 1 starts first on the first game.",
+    "note": "Screenshots of the browser version: a game in progress against the AI, and a finished round in 2-player mode.",
+    "images": [
+      "tictactoe-web-1.png",
+      "tictactoe-web-2.png"
+    ],
+    "videos": [],
+    "section": "works"
+  },
+  "snake": {
+    "num": "002",
+    "title": "Snake",
+    "desc": "It is a classic snake game in which we need to control the snakes with the keyboard arrows and feed the snake, the size of the snake increases with every apple it eats.",
+    "note": "Screenshots of the browser version: the start screen with options, and a run in progress.",
+    "images": [
+      "snake-web-1.png",
+      "snake-web-2.png"
+    ],
+    "videos": [],
+    "section": "works"
+  },
+  "qr": {
+    "num": "004",
+    "title": "AR Restaurant Mini Menu",
+    "desc": "This is an Augmented Reality based project, this applicaation is very interative way to display the menu to the customers of the restaurant.",
+    "note": "Below is the video showing how the application works.",
+    "images": [],
+    "videos": [
+      "menuAR.mp4"
+    ],
+    "section": "works"
+  },
+  "password": {
+    "num": "005",
+    "title": "Password Generator",
+    "desc": "This is a program to generate a strong password with the given length. This is made with the help of java.",
+    "note": "Screenshots of the browser version: the default password, and a 32-character password with the look-alike filter on.",
+    "images": [
+      "password-web-1.png",
+      "password-web-2.png"
+    ],
+    "videos": [],
+    "section": "works"
+  },
+  "HotWheelsAR": {
+    "num": "007",
+    "title": "AR Hotwheels",
+    "desc": "This is a 3D AR model of HotWheels Car, made using Unity Engine.",
+    "note": "Below are some screenshots of the work.",
+    "images": [],
+    "videos": [
+      "HotwheelsAR.mp4"
+    ],
+    "section": "works"
+  },
+  "CarInteriorAR": {
+    "num": "008",
+    "title": "AR Car Interior",
+    "desc": "This is an interactable AR work model of car. This showcases the interior of a car",
+    "note": "Below are some screenshots of the work.",
+    "images": [],
+    "videos": [
+      "CarInteriorAR.mp4"
+    ],
+    "section": "works"
+  },
+  "RealEstateAR": {
+    "num": "009",
+    "title": "AR Real Estate",
+    "desc": "This is an AR prototype of appartment's room layout. Made in Unity",
+    "note": "Below are some screenshots of the work.",
+    "images": [],
+    "videos": [
+      "RealEstateAR.mp4"
+    ],
+    "section": "works"
+  },
+  "OmnitrixAR": {
+    "num": "010",
+    "title": "AR Ben10 Omnitrix",
+    "desc": "This is a 3D AR Omnitrix model with interactable aliens inspired from Ben 10, made using Unity Engine.",
+    "note": "Below are some screenshots of the work.",
+    "images": [],
+    "videos": [
+      "OmnitrixAR.mp4"
+    ],
+    "section": "works"
+  },
+  "DoorLockVR": {
+    "num": "011",
+    "title": "VR Door Lock System",
+    "desc": "This prototype showcases the Lock System of a door in VR, made using Unity Engine.",
+    "note": "Below are some screenshots of the work.",
+    "images": [
+      "DoorLockVR.jpg"
+    ],
+    "videos": [
+      "DoorLockVR.mp4"
+    ],
+    "section": "works"
+  },
+  "ClassroomVR": {
+    "num": "012",
+    "title": "VR Classroom Simulator",
+    "desc": "This is a VR classroom simulator made using Unity Engine that uses specific key to open the door, etc.",
+    "note": "Below are some screenshots of the work.",
+    "images": [],
+    "videos": [
+      "ClassroomVR.mp4"
+    ],
+    "section": "works"
+  },
+  "inhuman": {
+    "num": "001",
+    "title": "InHuman",
+    "desc": "Horror game which can give you goose bumps, there is a couple who wanted to take off a week and go deep in the woods to avoid the city noices and live peacefully for some day, but they didn't know much about the house that they rented in the woods, as a player you will be the husband.",
+    "note": "Below are some screenshots of the game:",
+    "images": [
+      "inhumanss1.png",
+      "inhumanss2.png",
+      "inhumanss3.png",
+      "inhumanss4.png"
+    ],
+    "videos": [],
+    "section": "apps",
+    "genre": "Horror"
+  },
+  "run": {
+    "num": "002",
+    "title": "Run",
+    "desc": "A challenging runner game, you will be addicted to this game, you as a player are stuck in the space and you are trying to survive as long as possible by taking oxygen and health points by running forward throught the portals. Try it out for free!",
+    "note": "Below are some screenshots of the game:",
+    "images": [
+      "runss1.png",
+      "runss2.png",
+      "runss3.png"
+    ],
+    "videos": [],
+    "section": "apps",
+    "genre": "Runner"
+  },
+  "assignment": {
+    "num": "003",
+    "title": "Assignment",
+    "desc": "A short horror game with a short story based on real inscident with a college student while doing his college assignment.",
+    "note": "Below are some screenshots of the game:",
+    "images": [
+      "assignmentss1.png",
+      "assignmentss2.png",
+      "assignmentss3.png"
+    ],
+    "videos": [],
+    "section": "apps",
+    "genre": "Horror"
+  },
+  "nightmareescape": {
+    "num": "004",
+    "title": "Nightmare Escape",
+    "desc": "An endless runner game with In-App purchasing and Ad integration, completely developmed by me.",
+    "note": "Below are some screenshots of the game:",
+    "images": [
+      "nightmaress1.jpg",
+      "nightmaress2.jpg",
+      "nightmaress3.jpg",
+      "nightmaress4.jpg"
+    ],
+    "videos": [],
+    "section": "apps",
+    "genre": "Endless Runner"
+  },
+  "chess": {
+    "num": "011",
+    "title": "Chess",
+    "desc": "A full game of chess for the browser: a rules engine that handles every legal move, and a computer opponent you can play at three levels.",
+    "note": "",
+    "images": [],
+    "videos": [],
+    "section": "works"
+  },
+  "skystack": {
+    "num": "012",
+    "title": "Sky Stack",
+    "desc": "A tower-stacking game built on an HTML5 canvas. Time your drops, keep the tower wide, and chase a combo.",
+    "note": "",
+    "images": [],
+    "videos": [],
+    "section": "works"
+  },
+  "skystack3d": {
+    "num": "013",
+    "title": "Sky Stack 3D",
+    "desc": "The tower-stacking game rebuilt in real 3D with Three.js: blocks slide along both axes and the camera follows your tower up.",
+    "note": "",
+    "images": [],
+    "videos": [],
+    "section": "works"
+  },
+  "arrowdash": {
+    "num": "014",
+    "title": "Arrow Dash",
+    "desc": "A lane-dashing reflex game on an HTML5 canvas. The block patterns are generated to always be passable, so every crash is on you.",
+    "note": "",
+    "images": [],
+    "videos": [],
+    "section": "works"
+  }
+}

@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% set active = 'playables' %}
+{% block title %}Playables · Himanshu Joshi{% endblock %}
+{% block desc %}{{ playables|length }} playable game demos by Himanshu Joshi at Playframe Interactive — play each one live in the browser.{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="page__head">
+    <span class="eyebrow">01 / PLAYABLES · PLAYFRAME INTERACTIVE</span>
+    <h1 class="page__title">Playables, live</h1>
+    <p class="page__lead">{{ rich('playables_lead') }}</p>
+  </div>
+
+  <div class="wrap play-grid">
+    {% for p in playables %}
+    <article class="play rv">
+      <div class="play__frame" data-src="{{ url_for('play', slug=p.slug) }}" data-title="{{ p.title }}">
+        <div class="play__spin">LOADING…</div>
+        <button class="play__veil" aria-label="Play {{ p.title }}"><span>▶ PLAY</span></button>
+        <button class="play__exit" type="button" aria-label="Stop interacting with {{ p.title }}">✕</button>
+      </div>
+      <div class="play__meta">
+        <h3 class="play__title"><span class="card__no">{{ '%02d' % loop.index }}</span> {{ p.title }}</h3>
+        <div class="play__tools">
+          <button type="button" data-fullscreen>FULLSCREEN</button>
+          <a href="{{ url_for('play', slug=p.slug) }}" target="_blank" rel="noopener">NEW TAB ↗</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</main>
+
+<div class="modal" role="dialog" aria-modal="true" aria-label="Fullscreen playable">
+  <div class="modal__bar"><strong data-modal-title></strong><button type="button" data-close>CLOSE ✕</button></div>
+  <div class="modal__stage"></div>
+</div>
+{% endblock %}

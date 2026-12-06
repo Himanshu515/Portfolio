@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% block title %}Devices{% endblock %}
+{% block content %}
+<h1>Devices and security</h1>
+
+<section class="card">
+  <h2>Paired browsers</h2>
+  <p class="muted">Only these browsers can open the admin portal. To pair another one, run <code>python3 admin_setup.py</code> in your PythonAnywhere console and enter the code at <code>/admin/pair</code>.</p>
+  <div class="table-wrap"><table class="table stack">
+    <thead><tr><th>Name</th><th>Paired</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for d in devices %}
+      <tr>
+        <td class="dname">{{ d.label }}{% if d.id == current %} <span class="tag ok">this browser</span>{% endif %}</td>
+        <td data-label="Paired"><time data-ts="{{ d.created_at }}">{{ d.created_at|ts }}</time></td>
+        <td data-label="Last used"><time data-ts="{{ d.last_seen }}">{{ d.last_seen|ts }}</time></td>
+        <td data-label="Status">{% if d.revoked %}<span class="tag bad">revoked</span>{% else %}<span class="tag ok">active</span>{% endif %}</td>
+        <td class="dact">
+          {% if not d.revoked %}
+          <form method="post" action="{{ url_for('admin.revoke') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ d.id }}"><button class="btn ghost" type="submit">Revoke</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" action="{{ url_for('admin.revoke') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="all">
+    <button class="btn danger" type="submit">Revoke all browsers and sign out</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Status</h2>
+  <ul class="plain">
+    <li>Email sending: {% if mail_ok %}<span class="tag ok">set up</span>{% else %}<span class="tag bad">not set up</span>{% endif %}</li>
+    <li>Replies from Gmail:
+      {% if not mail_ok %}<span class="tag bad">needs email set up first</span>
+      {% elif sync.error %}<span class="tag bad">problem</span> {{ sync.error }}
+      {% elif sync.ok_at %}<span class="tag ok">working</span> last checked <time data-ts="{{ sync.ok_at }}">{{ sync.ok_at|ts }}</time>
+      {% else %}<span class="tag warn">not checked yet</span>{% endif %}
+      <br><span class="muted">The portal checks by itself every minute while it is open. Only answers to your portal replies are imported; nothing else in your Gmail is read.</span></li>
+    <li>Conversations: {{ counts.all }} ({{ counts.inbox }} in the inbox, {{ counts.unread }} unread)</li>
+    <li>You are signed out automatically after 2 hours of inactivity.</li>
+  </ul>
+</section>
+{% endblock %}

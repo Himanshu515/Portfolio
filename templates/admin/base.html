@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>{% block title %}Admin{% endblock %} · Portfolio admin</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicon-32.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  {% if counts %}<meta name="csrf" content="{{ csrf }}">{% endif %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}{{ ' in-app' if in_app }}"{% if counts %} data-sync="{{ url_for('admin.sync') }}" data-unread="{{ counts.unread }}"{% endif %}>
+{% if counts %}
+<header class="top">
+  <a class="brand" href="{{ url_for('admin.inbox') }}">hj<span>.</span> <small>admin</small></a>
+  {% if section == 'site' %}
+  <nav class="tabs desktop-only" aria-label="Website">
+    <a href="{{ url_for('admin.site_home') }}" class="{{ 'on' if site_tab == 'home' }}">Overview</a>
+    <a href="{{ url_for('admin.site_list', section='works') }}" class="{{ 'on' if site_tab == 'works' }}">Mini projects</a>
+    <a href="{{ url_for('admin.site_list', section='apps') }}" class="{{ 'on' if site_tab == 'apps' }}">Apps</a>
+    <a href="{{ url_for('admin.site_playables') }}" class="{{ 'on' if site_tab == 'playables' }}">Playables</a>
+    <a href="{{ url_for('admin.site_text') }}" class="{{ 'on' if site_tab == 'text' }}">Page texts</a>
+    <a href="{{ url_for('admin.inbox', view='inbox') }}">&larr; Inbox{% if counts.unread %} <b class="pill">{{ counts.unread }}</b>{% endif %}</a>
+  </nav>
+  {% else %}
+  <nav class="tabs desktop-only" aria-label="Folders">
+    <a href="{{ url_for('admin.inbox', view='inbox') }}" class="{{ 'on' if view == 'inbox' }}">Inbox{% if counts.unread %} <b class="pill">{{ counts.unread }}</b>{% endif %}</a>
+    <a href="{{ url_for('admin.inbox', view='starred') }}" class="{{ 'on' if view == 'starred' }}">Starred <span class="n">{{ counts.starred }}</span></a>
+    <a href="{{ url_for('admin.inbox', view='archived') }}" class="{{ 'on' if view == 'archived' }}">Archived <span class="n">{{ counts.archived }}</span></a>
+    <a href="{{ url_for('admin.inbox', view='spam') }}" class="{{ 'on' if view == 'spam' }}">Spam <span class="n">{{ counts.spam }}</span></a>
+    <a href="{{ url_for('admin.inbox', view='all') }}" class="{{ 'on' if view == 'all' }}">All <span class="n">{{ counts.all }}</span></a>
+    <a href="{{ url_for('admin.site_home') }}">Website</a>
+  </nav>
+  {% endif %}
+  <div class="tools desktop-only">
+    <span class="syncstate" id="syncstate" role="status"></span>
+    <button class="link" data-action="checkmail" type="button" title="Look in Gmail for replies right now">Check mail</button>
+    {% if not in_app %}<a href="{{ url_for('admin.export') }}">Export CSV</a>{% endif %}
+    <a href="{{ url_for('admin.devices') }}" class="{{ 'on' if view_name == 'devices' }}">Devices</a>
+    <form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link" type="submit">Sign out</button></form>
+  </div>
+  <div class="mobile-only mobile-tools">
+    <span class="syncstate" role="status"></span>
+    <details class="menu">
+      <summary aria-label="Menu">&#8943;</summary>
+      <div class="menu__panel">
+        <button type="button" data-action="checkmail">Check mail</button>
+        <button type="button" data-action="reload">Refresh page</button>
+        {% if section == 'site' %}<a href="{{ url_for('admin.inbox', view='inbox') }}">Back to the inbox</a>{% else %}<a href="{{ url_for('admin.site_home') }}">Edit the website</a>{% endif %}
+        <a href="{{ url_for('admin.devices') }}">Devices and security</a>
+        {% if not in_app %}<a href="{{ url_for('admin.export') }}">Export CSV</a>{% endif %}
+        <form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Sign out</button></form>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="fresh" id="fresh" hidden><span id="freshtext"></span> <a href="#" id="freshgo">Refresh to see</a></div>
+{% endif %}
+<main class="shell">
+{% block content %}{% endblock %}
+</main>
+{% if counts %}
+{% if section == 'site' %}
+<nav class="bottomnav mobile-only" aria-label="Website">
+  <a href="{{ url_for('admin.inbox', view='inbox') }}">Mail{% if counts.unread %} <b class="pill">{{ counts.unread }}</b>{% endif %}</a>
+  <a href="{{ url_for('admin.site_home') }}" class="{{ 'on' if site_tab == 'home' }}">Site</a>
+  <a href="{{ url_for('admin.site_list', section='works') }}" class="{{ 'on' if site_tab in ('works', 'apps') }}">Projects</a>
+  <a href="{{ url_for('admin.site_playables') }}" class="{{ 'on' if site_tab == 'playables' }}">Playables</a>
+  <a href="{{ url_for('admin.site_text') }}" class="{{ 'on' if site_tab == 'text' }}">Texts</a>
+</nav>
+{% else %}
+<nav class="bottomnav mobile-only" aria-label="Folders">
+  <a href="{{ url_for('admin.inbox', view='inbox') }}" class="{{ 'on' if view == 'inbox' }}">Inbox{% if counts.unread %} <b class="pill">{{ counts.unread }}</b>{% endif %}</a>
+  <a href="{{ url_for('admin.inbox', view='starred') }}" class="{{ 'on' if view == 'starred' }}">Starred</a>
+  <a href="{{ url_for('admin.inbox', view='archived') }}" class="{{ 'on' if view == 'archived' }}">Archive</a>
+  <a href="{{ url_for('admin.inbox', view='spam') }}" class="{{ 'on' if view == 'spam' }}">Spam</a>
+  <a href="{{ url_for('admin.inbox', view='all') }}" class="{{ 'on' if view == 'all' }}">All</a>
+  <a href="{{ url_for('admin.site_home') }}">Site</a>
+</nav>
+{% endif %}
+{% endif %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

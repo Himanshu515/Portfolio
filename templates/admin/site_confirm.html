@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% set section = 'site' %}
+{% block title %}Delete{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Delete {{ what }}?</h1>
+  <p class="muted">This cannot be undone. If you only want it off the website for now, hide it instead.</p>
+  <form method="post" action="{{ action }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="confirm" value="1">
+    <div class="actionbar">
+      <button class="btn danger" type="submit">Yes, delete it</button>
+      <a class="btn ghost" href="{{ back }}">Keep it</a>
+    </div>
+  </form>
+  {% if can_hide %}
+  <form method="post" action="{{ hide_url }}"><input type="hidden" name="csrf" value="{{ csrf }}"><p><button class="btn" type="submit">Hide it instead</button></p></form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sky Stack 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0a0a; --text:#ece9e3; --muted:rgba(236,233,227,.55); --line:rgba(236,233,227,.18); --gold:#d9b48a;
+          --w:min(94vw, calc((100svh - 70px) * .72), 460px); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; margin:0; background:var(--bg); color:var(--text); font-family:"Space Grotesk",Arial,sans-serif; text-transform:uppercase; touch-action:none; overscroll-behavior:none; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px 8px; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  .hud { width:var(--w); display:flex; justify-content:space-between; align-items:flex-end; font:11px "JetBrains Mono",monospace; letter-spacing:.14em; color:var(--muted); }
+  .hud b { display:block; font:700 clamp(22px,4.4vh,32px)/1 "Space Grotesk"; color:var(--text); letter-spacing:-.02em; }
+  .hud .hi b { color:var(--gold); } .hud div:last-child { text-align:right; }
+  .wrap { position:relative; width:var(--w); aspect-ratio:5 / 7; border:1px solid var(--line); overflow:hidden; cursor:pointer; background:linear-gradient(#0e1228,#46303a); }
+  canvas { display:block; width:100%; height:100%; }
+  .pop { position:absolute; left:0; right:0; top:26%; text-align:center; font:700 clamp(18px,4.6vh,26px) "Space Grotesk"; letter-spacing:.04em; color:var(--gold); pointer-events:none; opacity:0; }
+  .pop.go { animation:pop .85s ease-out forwards; }
+  @keyframes pop { 0% { opacity:0; transform:translateY(10px) scale(.9); } 20% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(-26px); } }
+  .ov { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(7,7,7,.74); backdrop-filter:blur(3px); text-align:center; padding:16px; }
+  .ov.off { display:none; }
+  .ov h2 { margin:0; font-size:clamp(28px,7vh,46px); letter-spacing:-.03em; line-height:1; }
+  .ov p { margin:0; font:11px/1.7 "JetBrains Mono",monospace; letter-spacing:.14em; color:var(--muted); }
+  .ov a { color:var(--gold); }
+  .btn { background:var(--text); color:#0a0a0a; border:0; font:700 13px "Space Grotesk"; letter-spacing:.12em; padding:14px 30px; min-height:44px; cursor:pointer; text-transform:uppercase; }
+  .btn:hover { background:var(--gold); }
+  .tip { font:11px "JetBrains Mono",monospace; letter-spacing:.14em; color:var(--muted); }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div>HEIGHT<b id="score">0</b></div>
+    <div>COMBO<b id="combo">0</b></div>
+    <div class="hi">BEST<b id="best">0</b></div>
+  </div>
+  <div class="wrap" id="wrap">
+    <canvas id="c" aria-label="Sky Stack 3D game"></canvas>
+    <div class="pop" id="pop" aria-live="polite"></div>
+    <div class="ov" id="ov">
+      <h2 id="ovT">Sky Stack 3D</h2>
+      <p id="ovP">Tap, click or press space to drop the block<br>Line it up. Whatever hangs over falls away</p>
+      <button class="btn" id="go" type="button">Play</button>
+    </div>
+  </div>
+  <div class="tip" id="tip">Tap anywhere to drop</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var BH = 0.6, START = 3.2, R = 3.7, TOL = 0.12, VS = 12;                    /* block height, first block size, slide range, perfect tolerance, view height */
+  var canvas = document.getElementById('c'), wrap = document.getElementById('wrap'), popEl = document.getElementById('pop');
+  var ov = document.getElementById('ov'), ovT = document.getElementById('ovT'), ovP = document.getElementById('ovP'), goBtn = document.getElementById('go');
+  var scoreEl = document.getElementById('score'), comboEl = document.getElementById('combo'), bestEl = document.getElementById('best');
+  var best = 0; try { best = +localStorage.getItem('hj-skystack3d-best') || 0; } catch (e) {} bestEl.textContent = best;
+  document.getElementById('tip').textContent = matchMedia('(hover: none)').matches ? 'Tap anywhere to drop' : 'Click or press space to drop';
+
+  function unsupported(why) {
+    ovT.textContent = '3D not available'; ovP.innerHTML = why + '<br><a href="skystack.html">Play the 2D version instead</a>'; goBtn.style.display = 'none';
+  }
+  if (typeof THREE === 'undefined') { unsupported('The 3D library could not be loaded.'); return; }
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+  catch (e) { unsupported('This device cannot run 3D graphics.'); return; }
+
+  var scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -80, 160);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(4, 8, 5); scene.add(sun);
+  var geo = new THREE.BoxGeometry(1, 1, 1);
+  var stack, cur, falling, flashes, score, combo, running, camY, camTarget, speed, last = 0, meshes = [];
+
+  function material(n) {
+    var h = (((38 - n * 4) % 360) + 360) % 360, s = Math.max(0.38, 0.68 - n * 0.012);
+    return new THREE.MeshLambertMaterial({ color: new THREE.Color().setHSL(h / 360, s, 0.56), transparent: true, opacity: 1 });
+  }
+  function mesh(n, w, d, x, y, z) {
+    var m = new THREE.Mesh(geo, material(n)); m.scale.set(w, BH, d); m.position.set(x, y, z); scene.add(m); meshes.push(m); return m;
+  }
+  function dispose(m) { scene.remove(m); m.material.dispose(); var i = meshes.indexOf(m); if (i >= 0) meshes.splice(i, 1); }
+  function yOf(n) { return n * BH + BH / 2; }
+
+  function reset() {
+    meshes.slice().forEach(dispose);
+    stack = [{ n: 0, w: START, d: START, x: 0, z: 0, mesh: mesh(0, START, START, 0, yOf(0), 0) }];
+    falling = []; flashes = []; score = 0; combo = 0; camY = 0; camTarget = 0;
+    scoreEl.textContent = 0; comboEl.textContent = 0; canvas.dataset.score = 0; canvas.dataset.over = '0';
+    spawn();
+  }
+  function spawn() {
+    var top = stack[stack.length - 1], n = stack.length, axis = n % 2 ? 'x' : 'z', dir = n % 4 < 2 ? 1 : -1;
+    cur = { n: n, axis: axis, w: top.w, d: top.d, pos: -dir * R, dir: dir, x: top.x, z: top.z };
+    cur.mesh = mesh(n, cur.w, cur.d, axis === 'x' ? cur.pos : top.x, yOf(n), axis === 'z' ? cur.pos : top.z);
+    speed = Math.min(2.8 + score * 0.09, 7.5);
+  }
+  function start() { reset(); ov.classList.add('off'); running = true; }
+  function pop(text) { popEl.textContent = text; popEl.classList.remove('go'); void popEl.offsetWidth; popEl.classList.add('go'); }
+  function over() {
+    running = false;
+    var nb = score > best; if (nb) { best = score; bestEl.textContent = best; try { localStorage.setItem('hj-skystack3d-best', best); } catch (e) {} }
+    ovT.textContent = 'Tower fell'; ovP.innerHTML = 'Height ' + score + (nb ? '<br>New best!' : '<br>Best ' + best);
+    goBtn.textContent = 'Play again'; ov.classList.remove('off'); canvas.dataset.over = '1';
+  }
+  function shed(axis, size, centre, other, otherCentre, n) {                    /* a cut-off piece that tumbles away */
+    var w = axis === 'x' ? size : other, d = axis === 'z' ? size : other;
+    var m = mesh(n, w, d, axis === 'x' ? centre : otherCentre, yOf(n), axis === 'z' ? centre : otherCentre);
+    falling.push({ m: m, vy: 0, vr: (Math.random() - 0.5) * 3, age: 0, ax: axis });
+  }
+  function drop() {
+    if (!running) return;
+    var top = stack[stack.length - 1], ax = cur.axis, sk = ax === 'x' ? 'w' : 'd', ok = ax === 'x' ? 'd' : 'w', ck = ax === 'x' ? 'x' : 'z', oc = ax === 'x' ? 'z' : 'x';
+    var c = top[ck], s = top[sk], off = cur.pos - c, ov2 = s - Math.abs(off), size, centre;
+    if (ov2 <= 0) {                                                              /* missed the tower entirely */
+      scene.remove(cur.mesh); meshes.splice(meshes.indexOf(cur.mesh), 1);
+      shed(ax, s, cur.pos, top[ok], top[oc], cur.n); over(); return;
+    }
+    if (Math.abs(off) <= TOL) {                                                  /* perfect: snap, keep size, build a combo */
+      combo++; size = combo >= 3 ? Math.min(START, s + 0.15) : s; centre = c;
+      flashes.push({ m: cur.mesh, a: 1 });
+      pop(combo >= 3 ? 'PERFECT ×' + combo : 'PERFECT');
+    } else {
+      combo = 0;
+      var l = Math.max(cur.pos - s / 2, c - s / 2), r = Math.min(cur.pos + s / 2, c + s / 2);
+      size = r - l; centre = (l + r) / 2;
+      if (off > 0) shed(ax, off, (c + s / 2 + cur.pos + s / 2) / 2, top[ok], top[oc], cur.n);
+      else shed(ax, -off, (cur.pos - s / 2 + c - s / 2) / 2, top[ok], top[oc], cur.n);
+    }
+    var entry = { n: cur.n, mesh: cur.mesh }; entry[sk] = size; entry[ok] = top[ok]; entry[ck] = centre; entry[oc] = top[oc];
+    cur.mesh.scale.set(entry.w, BH, entry.d); cur.mesh.position.set(entry.x, yOf(cur.n), entry.z);
+    stack.push(entry); score++; scoreEl.textContent = score; comboEl.textContent = combo; canvas.dataset.score = score;
+    camTarget = stack.length * BH + 1.2; spawn();
+  }
+
+  function fit() {
+    var r = canvas.getBoundingClientRect(), a = r.width / Math.max(1, r.height);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(r.width, r.height, false);
+    cam.left = -VS / 2 * a; cam.right = VS / 2 * a; cam.top = VS / 2; cam.bottom = -VS / 2; cam.updateProjectionMatrix();
+  }
+  function sky() {                                                               /* background deepens as the tower climbs */
+    var k = Math.min(1, camY / 34), c = function (a, b) { return Math.round(a + (b - a) * k); };
+    wrap.style.background = 'linear-gradient(rgb(' + c(14, 5) + ',' + c(18, 7) + ',' + c(40, 18) + '),rgb(' + c(70, 22) + ',' + c(48, 16) + ',' + c(58, 30) + '))';
+  }
+  var skyAt = -1;
+  function frame(t) {
+    var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    if (running && cur) {
+      cur.pos += cur.dir * speed * dt;
+      if (cur.pos > R) { cur.pos = R; cur.dir = -1; } if (cur.pos < -R) { cur.pos = -R; cur.dir = 1; }
+      var top = stack[stack.length - 1];
+      cur.mesh.position.set(cur.axis === 'x' ? cur.pos : top.x, yOf(cur.n), cur.axis === 'z' ? cur.pos : top.z);
+    }
+    camY += (camTarget - camY) * Math.min(1, dt * 4);
+    for (var f = falling.length - 1; f >= 0; f--) {
+      var p = falling[f]; p.age += dt; p.vy -= 18 * dt; p.m.position.y += p.vy * dt; p.m.rotation.z += p.vr * dt * (p.ax === 'x' ? 1 : 0); p.m.rotation.x += p.vr * dt * (p.ax === 'z' ? 1 : 0);
+      p.m.material.opacity = Math.max(0, 1 - Math.max(0, p.age - 0.45) / 0.7);
+      if (p.m.material.opacity <= 0 || p.m.position.y < camY - 16) { dispose(p.m); falling.splice(f, 1); }
+    }
+    for (var q = flashes.length - 1; q >= 0; q--) {
+      var fl = flashes[q]; fl.a -= dt * 3.2; fl.m.material.emissive.setRGB(Math.max(0, fl.a) * 0.55, Math.max(0, fl.a) * 0.55, Math.max(0, fl.a) * 0.5);
+      if (fl.a <= 0) flashes.splice(q, 1);
+    }
+    cam.position.set(14, camY + 14, 14); cam.lookAt(0, camY, 0);
+    if (Math.abs(camY - skyAt) > 0.15) { sky(); skyAt = camY; }
+    renderer.render(scene, cam); requestAnimationFrame(frame);
+  }
+
+  addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); if (running) drop(); else start(); }
+  });
+  wrap.addEventListener('pointerdown', function (e) { if (e.target.closest('.ov')) return; e.preventDefault(); drop(); });
+  goBtn.addEventListener('click', start);
+  addEventListener('resize', fit);
+  fit(); reset(); running = false;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

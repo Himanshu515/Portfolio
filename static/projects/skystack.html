@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sky Stack</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0a0a; --text:#ece9e3; --muted:rgba(236,233,227,.55); --line:rgba(236,233,227,.18); --gold:#d9b48a;
+          --w:min(94vw, calc((100svh - 70px) * .72), 460px); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; margin:0; background:var(--bg); color:var(--text); font-family:"Space Grotesk",Arial,sans-serif; text-transform:uppercase; touch-action:none; overscroll-behavior:none; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px 8px; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  .hud { width:var(--w); display:flex; justify-content:space-between; align-items:flex-end; font:11px "JetBrains Mono",monospace; letter-spacing:.14em; color:var(--muted); }
+  .hud b { display:block; font:700 clamp(22px,4.4vh,32px)/1 "Space Grotesk"; color:var(--text); letter-spacing:-.02em; }
+  .hud .hi b { color:var(--gold); } .hud div:last-child { text-align:right; }
+  .wrap { position:relative; width:var(--w); aspect-ratio:5 / 7; border:1px solid var(--line); overflow:hidden; background:#06070d; cursor:pointer; }
+  canvas { display:block; width:100%; height:100%; }
+  .ov { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(7,7,7,.74); backdrop-filter:blur(3px); text-align:center; padding:16px; }
+  .ov.off { display:none; }
+  .ov h2 { margin:0; font-size:clamp(28px,7vh,46px); letter-spacing:-.03em; line-height:1; }
+  .ov p { margin:0; font:11px/1.7 "JetBrains Mono",monospace; letter-spacing:.14em; color:var(--muted); }
+  .btn { background:var(--text); color:#0a0a0a; border:0; font:700 13px "Space Grotesk"; letter-spacing:.12em; padding:14px 30px; min-height:44px; cursor:pointer; text-transform:uppercase; }
+  .btn:hover { background:var(--gold); }
+  .tip { font:11px "JetBrains Mono",monospace; letter-spacing:.14em; color:var(--muted); }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div>HEIGHT<b id="score">0</b></div>
+    <div>COMBO<b id="combo">0</b></div>
+    <div class="hi">BEST<b id="best">0</b></div>
+  </div>
+  <div class="wrap" id="wrap">
+    <canvas id="c" aria-label="Sky Stack game"></canvas>
+    <div class="ov" id="ov">
+      <h2 id="ovT">Sky Stack</h2>
+      <p id="ovP">Tap, click or press space to drop the block<br>Line it up. Whatever hangs over is cut off</p>
+      <button class="btn" id="go" type="button">Play</button>
+    </div>
+  </div>
+  <div class="tip" id="tip">Tap anywhere to drop</div>
+
+<script>
+(function () {
+  var VW = 400, VH = 560, H = 26, START_W = 170, PERFECT = 5;
+  var canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), wrap = document.getElementById('wrap');
+  var ov = document.getElementById('ov'), ovT = document.getElementById('ovT'), ovP = document.getElementById('ovP'), goBtn = document.getElementById('go');
+  var scoreEl = document.getElementById('score'), comboEl = document.getElementById('combo'), bestEl = document.getElementById('best');
+  var stack, cur, dir, speed, camY, camTarget, falling, pops, score, combo, running, last, stars, scale = 1, best = 0, flash = 0;
+  try { best = +localStorage.getItem('hj-skystack-best') || 0; } catch (e) {} bestEl.textContent = best;
+  var touchy = matchMedia('(hover: none)').matches;
+  if (touchy) { document.getElementById('tip').textContent = 'Tap anywhere to drop'; } else { document.getElementById('tip').textContent = 'Click or press space to drop'; }
+
+  stars = []; for (var i = 0; i < 70; i++) stars.push({ x: Math.random() * VW, y: Math.random() * VH * 2, r: Math.random() * 1.3 + .3, p: Math.random() * 6 });
+
+  function fit() {
+    var r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); scale = canvas.width / VW;
+  }
+  function colour(n, l) { return 'hsl(' + (((38 - n * 4) % 360) + 360) % 360 + ',' + (66 - Math.min(n, 26)) + '%,' + l + '%)'; }   /* gold, drifting through rose and violet to blue */
+
+  function reset() {
+    stack = [{ x: (VW - START_W) / 2, w: START_W, n: 0 }];            /* the base slab */
+    score = 0; combo = 0; falling = []; pops = []; camY = 0; camTarget = 0; dir = 1; speed = 150; flash = 0;
+    scoreEl.textContent = 0; comboEl.textContent = 0; spawn();
+  }
+  function spawn() {
+    var top = stack[stack.length - 1];
+    var fromLeft = stack.length % 2 === 0;
+    cur = { w: top.w, x: fromLeft ? 0 : VW - top.w, n: stack.length };
+    dir = fromLeft ? 1 : -1;
+    speed = Math.min(150 + score * 7, 430);
+  }
+  function start() { reset(); ov.classList.add('off'); running = true; last = 0; }
+  function over() {
+    running = false;
+    var nb = score > best; if (nb) { best = score; bestEl.textContent = best; try { localStorage.setItem('hj-skystack-best', best); } catch (e) {} }
+    ovT.textContent = 'Tower fell'; ovP.innerHTML = 'Height ' + score + (nb ? '<br>New best!' : '<br>Best ' + best);
+    goBtn.textContent = 'Play again'; ov.classList.remove('off');
+    canvas.dataset.over = '1';
+  }
+  function drop() {
+    if (!running) return;
+    var top = stack[stack.length - 1], dx = cur.x - top.x, overlap = cur.w - Math.abs(dx);
+    if (overlap <= 0) {                                              /* missed completely */
+      falling.push({ x: cur.x, w: cur.w, n: cur.n, y: 0, vy: 0, a: 1, r: 0, vr: dx > 0 ? 1.2 : -1.2 });
+      over(); return;
+    }
+    if (Math.abs(dx) <= PERFECT) {                                   /* perfect: snap, keep full width, build combo */
+      combo++; cur.x = top.x; flash = 1;
+      if (combo >= 3) cur.w = Math.min(START_W, cur.w + 6);
+      pops.push({ t: combo >= 3 ? 'PERFECT ×' + combo : 'PERFECT', y: 0, a: 1, n: cur.n });
+    } else {
+      combo = 0;
+      var left = Math.max(cur.x, top.x), right = Math.min(cur.x + cur.w, top.x + top.w);
+      if (cur.x < top.x) falling.push({ x: cur.x, w: top.x - cur.x, n: cur.n, y: 0, vy: 0, a: 1, r: 0, vr: -.8 });
+      else falling.push({ x: top.x + top.w, w: cur.x + cur.w - (top.x + top.w), n: cur.n, y: 0, vy: 0, a: 1, r: 0, vr: .8 });
+      cur.x = left; cur.w = right - left;
+    }
+    stack.push({ x: cur.x, w: cur.w, n: cur.n });
+    score++; scoreEl.textContent = score; comboEl.textContent = combo;
+    canvas.dataset.score = score;
+    camTarget = Math.max(0, (score - 4) * H);
+    spawn();
+  }
+
+  function sy(level) { return VH - 90 - (level + 1) * H + camY; }                                     /* screen y of a level's top edge */
+  function slab(x, w, n, y, alpha) {
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = colour(n, 52); ctx.fillRect(x, y, w, H - 1);
+    ctx.fillStyle = colour(n, 68); ctx.fillRect(x, y, w, 5);                                             /* lit top edge */
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x, y + H - 7, w, 6);                                 /* shaded underside */
+    ctx.globalAlpha = 1;
+  }
+  function draw(t) {
+    var W = canvas.width, Hh = canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, Hh);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var k = Math.min(1, camY / 3200);                                                                     /* 0 dusk … 1 deep space */
+    var g = ctx.createLinearGradient(0, 0, 0, VH);
+    g.addColorStop(0, 'rgb(' + Math.round(14 - 8 * k) + ',' + Math.round(18 - 10 * k) + ',' + Math.round(40 - 22 * k) + ')');
+    g.addColorStop(1, 'rgb(' + Math.round(70 - 50 * k) + ',' + Math.round(48 - 34 * k) + ',' + Math.round(58 - 30 * k) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], yy = ((s.y + camY * 0.25) % (VH * 1.0));
+      ctx.globalAlpha = (0.25 + 0.6 * Math.abs(Math.sin(t / 900 + s.p))) * (0.35 + 0.65 * k);
+      ctx.fillStyle = '#ece9e3'; ctx.fillRect(s.x, yy, s.r, s.r);
+    }
+    ctx.globalAlpha = 1;
+    if (flash > 0) { ctx.fillStyle = 'rgba(217,180,138,' + (flash * .16) + ')'; ctx.fillRect(0, 0, VW, VH); flash = Math.max(0, flash - .06); }
+    for (var n = 0; n < stack.length; n++) { var b = stack[n], y = sy(n); if (y > -H && y < VH) slab(b.x, b.w, b.n, y); }
+    if (running && cur) slab(cur.x, cur.w, cur.n, sy(stack.length));
+    for (var f = falling.length - 1; f >= 0; f--) {
+      var p = falling[f]; ctx.save(); ctx.translate(p.x + p.w / 2, sy(p.n) + p.y + H / 2); ctx.rotate(p.r);
+      slab(-p.w / 2, p.w, p.n, -H / 2, p.a); ctx.restore();
+    }
+    for (var q = pops.length - 1; q >= 0; q--) {
+      var o = pops[q]; ctx.globalAlpha = o.a; ctx.fillStyle = '#d9b48a'; ctx.font = '700 22px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(o.t, VW / 2, sy(o.n) - 18 - o.y); ctx.globalAlpha = 1;
+    }
+  }
+  function step(dt) {
+    if (running && cur) {
+      cur.x += dir * speed * dt;
+      if (cur.x + cur.w > VW + 4) { cur.x = VW + 4 - cur.w; dir = -1; }                                  /* bounce between the edges */
+      if (cur.x < -4) { cur.x = -4; dir = 1; }
+    }
+    camY += (camTarget - camY) * Math.min(1, dt * 5);
+    for (var f = falling.length - 1; f >= 0; f--) {
+      var p = falling[f]; p.vy += 1500 * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.a -= dt * 0.9;
+      if (p.a <= 0 || p.y > VH * 2) falling.splice(f, 1);
+    }
+    for (var q = pops.length - 1; q >= 0; q--) { var o = pops[q]; o.y += 40 * dt; o.a -= dt * 1.4; if (o.a <= 0) pops.splice(q, 1); }
+  }
+  function loop(t) {
+    var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    step(dt); draw(t); requestAnimationFrame(loop);
+  }
+
+  addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault(); if (running) drop(); else start();
+    }
+  });
+  wrap.addEventListener('pointerdown', function (e) { if (e.target.closest('.ov')) return; e.preventDefault(); drop(); });
+  goBtn.addEventListener('click', function () { start(); });
+  addEventListener('resize', fit);
+  fit(); reset(); running = false; canvas.dataset.score = 0; canvas.dataset.over = '0';
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

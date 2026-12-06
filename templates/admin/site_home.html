@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% set section = 'site' %}{% set site_tab = 'home' %}
+{% block title %}Website{% endblock %}
+{% block content %}
+<h1>Your website</h1>
+<p class="muted">Change what visitors see. Every change is live straight away.</p>
+{% if ok %}<p class="banner ok" role="status">{{ ok }}</p>{% endif %}
+
+<div class="tiles">
+  <a class="tile" href="{{ url_for('admin.site_list', section='works') }}"><b>{{ c.works }}</b><span>Mini projects</span></a>
+  <a class="tile" href="{{ url_for('admin.site_list', section='apps') }}"><b>{{ c.apps }}</b><span>Apps</span></a>
+  <a class="tile" href="{{ url_for('admin.site_playables') }}"><b>{{ c.playables }}</b><span>Playables</span></a>
+  <a class="tile" href="{{ url_for('admin.site_text') }}"><b>Aa</b><span>Page texts</span></a>
+</div>
+{% if hidden %}<p class="muted">{{ hidden }} item{{ '' if hidden == 1 else 's' }} currently hidden from visitors.</p>{% endif %}
+
+<section class="card">
+  <h2>Playframe sync</h2>
+  {% include "admin/_pf_status.html" %}
+  <p><a class="btn" href="{{ url_for('admin.site_playables') }}">Playables and Playframe</a></p>
+</section>
+
+<p><a class="btn" href="/" target="_blank" rel="noopener">View the website</a></p>
+{% endblock %}

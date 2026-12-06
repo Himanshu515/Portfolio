@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% set section = 'site' %}{% set site_tab = sec %}
+{% block title %}{{ 'Mini projects' if sec == 'works' else 'Apps' }}{% endblock %}
+{% block content %}
+<div class="seg" role="tablist">
+  <a href="{{ url_for('admin.site_list', section='works') }}" class="{{ 'on' if sec == 'works' }}">Mini projects</a>
+  <a href="{{ url_for('admin.site_list', section='apps') }}" class="{{ 'on' if sec == 'apps' }}">Apps</a>
+</div>
+<div class="titlebar">
+  <h1>{{ 'Mini projects' if sec == 'works' else 'Apps' }}</h1>
+  <a class="btn primary" href="{{ url_for('admin.site_new', section=sec) }}">+ Add</a>
+</div>
+{% if ok %}<p class="banner ok" role="status">{{ ok }}</p>{% endif %}
+<p class="muted">Tap one to edit it. The arrows change the order on the website.</p>
+
+{% if items %}
+<ul class="rows">
+  {% for i in items %}
+  <li class="r{{ ' off' if i.hidden }}">
+    <a class="r__main" href="{{ url_for('admin.site_item', slug=i.slug) }}">
+      {% if i.img %}<img class="thumb" src="{{ url_for('static', filename='assets/images/' + i.img) }}" alt="" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}
+      <span class="r__t"><b>{{ i.title }}</b>
+        <small>{% if sec == 'works' %}{{ i.cat }}{% else %}{{ i.genre or 'App' }}{% endif %}{% if i.hidden %} &middot; <em>hidden</em>{% endif %}{% if i.play or i.play_file %} &middot; playable{% endif %}</small></span>
+    </a>
+    <div class="r__act">
+      <form method="post" action="{{ url_for('admin.site_move', slug=i.slug) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="dir" value="up"><button class="icon" type="submit" aria-label="Move {{ i.title }} up"{{ ' disabled' if loop.first }}>&#9650;</button></form>
+      <form method="post" action="{{ url_for('admin.site_move', slug=i.slug) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="dir" value="down"><button class="icon" type="submit" aria-label="Move {{ i.title }} down"{{ ' disabled' if loop.last }}>&#9660;</button></form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">Nothing here yet.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+# Never upload: private data, secrets, caches, temporary and backup files
+database.csv
+*.db
+*.db-journal
+*.sqlite
+*secrets*.json
+*.env
+.env
+*.key
+*.pem
+*.jks
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Update packages and backups made while deploying
+*.zip
+hj_prev/
+hj_playables/
+hj_demos/
+
+# Editor / system files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+~$*
+*.tmp

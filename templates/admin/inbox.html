@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ view|capitalize }}{% endblock %}
+{% block content %}
+<h1 class="folder mobile-only">{{ {'inbox': 'Inbox', 'starred': 'Starred', 'archived': 'Archive', 'spam': 'Spam', 'all': 'All conversations'}[view] }}</h1>
+<form class="search" method="get" action="{{ url_for('admin.inbox') }}" role="search">
+  <input type="hidden" name="view" value="{{ view }}">
+  <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Search names, emails and messages" enterkeyhint="search">
+  <button class="btn" type="submit">Search</button>
+  {% if q %}<a class="btn ghost" href="{{ url_for('admin.inbox', view=view) }}">Clear</a>{% endif %}
+</form>
+
+<form method="post" action="{{ url_for('admin.bulk') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="view" value="{{ view }}">
+  <input type="hidden" name="q" value="{{ q }}">
+  <div class="bar">
+    <label class="check"><input type="checkbox" id="all"> <span>Select all</span></label>
+    <select name="action" aria-label="Action for the selected conversations">
+      <option value="read">Mark as read</option>
+      <option value="unread">Mark as unread</option>
+      <option value="archive">Archive</option>
+      <option value="inbox">Move to inbox</option>
+      <option value="spam">Mark as spam</option>
+      <option value="delete">Delete…</option>
+    </select>
+    <button class="btn" type="submit">Apply to selected</button>
+    <button class="btn ghost mobile-only" type="button" data-action="select">Done</button>
+    <span class="muted count">{{ total }} conversation{{ '' if total == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}</span>
+  </div>
+  {% if rows %}
+  <div class="listhead mobile-only"><span class="muted">{{ total }} conversation{{ '' if total == 1 else 's' }}{% if q %} matching “{{ q }}”{% endif %}</span> <button class="link" type="button" data-action="select">Select</button></div>
+  <ul class="list">
+    {% for r in rows %}
+    <li class="row {{ 'new' if r.unread }}">
+      <label class="pick"><input type="checkbox" name="ids" value="{{ r.id }}" aria-label="Select {{ r.name or r.email }}"><span class="avatar" aria-hidden="true">{{ ((r.name or r.email)[:1] or '?')|upper }}</span></label>
+      <a class="main" href="{{ url_for('admin.conversation', cid=r.id, view=view) }}">
+        <span class="who">{% if r.starred %}<span class="star" title="Starred">★</span> {% endif %}{{ r.name or r.email }} <em>{{ r.email }}</em></span>
+        <span class="what"><b>{{ r.last_subject or '(no subject)' }}</b> — {{ (r.last_body or '')[:140] }}</span>
+      </a>
+      <span class="meta">
+        {% if r.unread %}<span class="pill">{{ r.unread }} new</span>{% endif %}
+        {% if r.status == 'spam' %}<span class="tag bad">spam</span>{% elif r.status == 'archived' %}<span class="tag">archived</span>{% endif %}
+        {% if r.last_kind == 'out' %}<span class="tag ok">you replied</span>{% elif r.last_kind == 'in' and not r.unread and r.status == 'open' %}<span class="tag warn">awaiting reply</span>{% endif %}
+        <time data-ts="{{ r.updated_at }}">{{ r.updated_at|ts }}</time>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">
+    {% if q %}Nothing matches “{{ q }}”.
+    {% elif view == 'inbox' %}Your inbox is empty. New messages from the “Let's talk” form will appear here.
+    {% elif view == 'starred' %}No starred conversations yet.
+    {% elif view == 'archived' %}Nothing archived.
+    {% elif view == 'spam' %}No spam.
+    {% else %}No conversations yet.{% endif %}
+  </p>
+  {% endif %}
+</form>
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages">
+  {% if pg > 1 %}<a class="btn ghost" href="{{ url_for('admin.inbox', view=view, q=q or None, page=pg - 1) }}">← Newer</a>{% endif %}
+  <span class="muted">Page {{ pg }} of {{ pages }}</span>
+  {% if pg < pages %}<a class="btn ghost" href="{{ url_for('admin.inbox', view=view, q=q or None, page=pg + 1) }}">Older →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+{% set section = 'site' %}{% set site_tab = 'text' %}
+{% block title %}Page texts{% endblock %}
+{% block content %}
+<h1>Page texts</h1>
+<p class="muted">The words on your pages. Tick "Use the original" to put one back as it was. In the About paragraphs you can write <code>[Playables](/playables)</code> for a link, and <code>{playables}</code> for the number of playables.</p>
+{% if ok %}<p class="banner ok" role="status">{{ ok }}</p>{% endif %}
+{% if error %}<p class="banner bad" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" enctype="multipart/form-data" action="{{ url_for('admin.site_text') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for f in fields %}
+  <section class="card">
+    {% if f.kind == 'image' %}
+      <div class="field"><span>{{ f.label }}</span>
+        <img class="cover-prev" src="{{ url_for('static', filename='assets/images/' + f.current) }}" alt="Current photo">
+        <input type="file" name="photo" accept="image/png,image/jpeg,image/webp,image/gif">
+      </div>
+    {% else %}
+      <label class="field" for="t_{{ f.key }}"><span>{{ f.label }}</span>
+        {% if f.kind == 'text' %}<textarea id="t_{{ f.key }}" name="t_{{ f.key }}" rows="{{ 5 if f.key.startswith('about_p') else 3 }}" maxlength="4000" data-grow>{{ f.current }}</textarea>
+        {% else %}<input id="t_{{ f.key }}" type="text" name="t_{{ f.key }}" value="{{ f.current }}" maxlength="300"{% if f.kind == 'url' %} inputmode="url" autocapitalize="none"{% endif %}>{% endif %}
+      </label>
+    {% endif %}
+    {% if f.custom %}<label class="check"><input type="checkbox" name="r_{{ f.key }}" value="1"> Use the original</label>{% endif %}
+  </section>
+  {% endfor %}
+  <div class="actionbar"><button class="btn primary" type="submit">Save</button></div>
+</form>
+{% endblock %}

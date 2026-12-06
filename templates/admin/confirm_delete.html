@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% block title %}Delete{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Delete {{ count }} conversation{{ '' if count == 1 else 's' }}?</h1>
+  <p>{% if who is defined %}This permanently deletes every message in the conversation with <b>{{ who }}</b>, including your replies and notes.{% else %}This permanently deletes all messages, replies and notes in the {{ count }} selected conversations.{% endif %}
+    It cannot be undone. (The plain backup copy of the original messages in <code>database.csv</code> is not touched.)</p>
+  <form method="post" action="{% if who is defined %}{{ url_for('admin.delete', cid=ids[0]) }}{% else %}{{ url_for('admin.bulk') }}{% endif %}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="confirm" value="1">
+    {% if who is not defined %}
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="view" value="{{ view }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+    {% endif %}
+    <button class="btn danger" type="submit">Delete forever</button>
+    <a class="btn ghost" href="{{ back }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

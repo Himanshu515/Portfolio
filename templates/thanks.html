@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+{% set active = 'contact' %}
+{% block title %}Thank you · Himanshu Joshi{% endblock %}
+
+{% block content %}
+<main class="page thanks">
+  <span class="eyebrow">MESSAGE SENT</span>
+  <h1 class="page__title">Thank you.</h1>
+  <p class="page__lead">Your form has been submitted successfully. I will get in touch with you very shortly.</p>
+  <a class="btn btn--solid" href="{{ url_for('home') }}">BACK HOME →</a>
+</main>
+{% endblock %}

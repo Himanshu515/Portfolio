@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% set active = p.section %}
+{% block title %}{{ p.title }} · Himanshu Joshi{% endblock %}
+{% block desc %}{{ p.desc[:155] }}{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="page__head">
+    <a class="back" href="{{ url_for(p.section) }}">← BACK TO {{ 'MINI PROJECTS' if p.section == 'works' else 'APPS' }}</a>
+    <span class="eyebrow">{{ p.num }} / {{ 'PROJECT' if p.section == 'works' else 'APP' }}{% if p.genre %} · {{ p.genre }}{% endif %}</span>
+    <h1 class="page__title">{{ p.title }}</h1>
+    <p class="page__lead">{{ p.desc }}</p>
+  </div>
+
+  <div class="wrap tags tags--lg">
+    <span class="tag-cat">{{ p.cat }}</span>{% for t in p.tools %}<span>{{ t }}</span>{% endfor %}
+  </div>
+
+  {% if p.play or p.play_demo %}
+  {% set purl = url_for('demo', slug=p.slug) if p.play_demo else url_for('static', filename=p.play) %}
+  <section class="wrap tryit rv" aria-label="Play {{ p.title }}">
+    <div class="tryit__bar">
+      <span class="eyebrow">▶ PLAY IT HERE</span>
+      <a href="{{ purl }}" target="_blank" rel="noopener" class="back">OPEN IN NEW TAB ↗</a>
+    </div>
+    <div class="tryit__frame"><iframe src="{{ purl }}" title="{{ p.title }} — playable" loading="lazy" allow="clipboard-write; fullscreen"></iframe></div>
+    <p class="tryit__note">{{ p.play_note }}</p>
+  </section>
+  {% elif p.cover %}
+  <div class="cover rv"><img src="{{ url_for('static', filename='assets/images/' + p.cover) }}" alt="{{ p.title }}"></div>
+  {% endif %}
+
+  {% if p.note and (p.images or p.videos) %}<p class="eyebrow note">{{ p.note }}</p>{% endif %}
+
+  {% if p.images %}
+  <div class="gallery">
+    {% for im in p.images %}
+    <figure class="rv"><img src="{{ url_for('static', filename='assets/images/' + im) }}" alt="{{ p.title }} screenshot {{ loop.index }}" loading="lazy"><figcaption>SCREENSHOT {{ '%02d' % loop.index }}</figcaption></figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if p.videos %}
+  <div class="gallery gallery--video">
+    {% for v in p.videos %}
+    <figure class="rv"><video src="{{ url_for('static', filename='assets/images/' + v) }}" controls preload="metadata" playsinline></video><figcaption>GAMEPLAY / DEMO VIDEO</figcaption></figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <nav class="pn" aria-label="More projects">
+    {% if prev %}<a href="{{ prev.link }}"><small>← PREVIOUS</small><b>{{ prev.title }}</b></a>{% else %}<a class="pn__empty"></a>{% endif %}
+    {% if next %}<a href="{{ next.link }}"><small>NEXT →</small><b>{{ next.title }}</b></a>{% else %}<a class="pn__empty"></a>{% endif %}
+  </nav>
+</main>
+{% endblock %}

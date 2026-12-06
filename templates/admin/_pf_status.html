@@ -1,0 +1,19 @@
+{# Shared by the Website overview and the Playables page. Needs: pf (status), pfs (settings). #}
+<p class="muted">Playables published on <b>{{ pfs.url|replace('https://', '') }}</b> are copied to this website by the app on your phone{% if not pfs.auto %} (automatic copying is <b>off</b>){% endif %}.</p>
+{% if pf.at %}
+  <p>
+    {% if pf.ok %}<span class="tag ok">last sync worked</span>{% else %}<span class="tag bad">last sync failed</span>{% endif %}
+    <time data-ts="{{ pf.iso }}">{{ pf.iso }}</time>
+    {% if pf.via == 'phone' %}(by your phone){% elif pf.via == 'server' %}(by the server){% endif %}
+  </p>
+  {% if pf.error %}<p class="banner bad">{{ pf.error }}</p>{% endif %}
+  {% if pf.ok %}
+    <p class="muted">{{ pf.seen }} playable{{ '' if pf.seen == 1 else 's' }} on Playframe.
+      {% if pf.new %}New: {{ pf.new|join(', ') }}. {% endif %}
+      {% if pf.updated %}Updated: {{ pf.updated|join(', ') }}. {% endif %}
+      {% if pf.gone %}No longer on Playframe (now hidden here): {{ pf.gone|join(', ') }}. {% endif %}
+      {% if not (pf.new or pf.updated or pf.gone) %}Nothing changed.{% endif %}</p>
+  {% endif %}
+{% else %}
+  <p><span class="tag warn">not synced yet</span> It happens on its own after you open the app, or tap <b>Sync now</b> on the Playables page.</p>
+{% endif %}

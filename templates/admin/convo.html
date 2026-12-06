@@ -1,0 +1,87 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ conv.name or conv.email }}{% endblock %}
+{% block bodyclass %}convo{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('admin.inbox', view=view if view in ['inbox', 'starred', 'archived', 'spam', 'all'] else 'inbox') }}">← Back to the list</a>
+
+<section class="head">
+  <div>
+    <h1>{{ conv.name or conv.email }}</h1>
+    <p class="muted"><a href="mailto:{{ conv.email }}">{{ conv.email }}</a>
+      {% if conv.status == 'spam' %}<span class="tag bad">spam</span>{% elif conv.status == 'archived' %}<span class="tag">archived</span>{% endif %}
+      {% if conv.starred %}<span class="tag warn">starred</span>{% endif %}</p>
+  </div>
+  <div class="actions desktop-only">
+    <form method="post" action="{{ url_for('admin.star', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" type="submit">{{ 'Unstar' if conv.starred else 'Star' }}</button></form>
+    {% if conv.status == 'open' %}
+    <form method="post" action="{{ url_for('admin.change_status', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="archived"><button class="btn ghost" type="submit">Archive</button></form>
+    {% else %}
+    <form method="post" action="{{ url_for('admin.change_status', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="open"><button class="btn ghost" type="submit">Move to inbox</button></form>
+    {% endif %}
+    {% if conv.status != 'spam' %}
+    <form method="post" action="{{ url_for('admin.change_status', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="spam"><button class="btn ghost" type="submit">Spam</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.unread', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" type="submit">Mark unread</button></form>
+    <a class="btn danger" href="{{ url_for('admin.delete', cid=conv.id) }}">Delete…</a>
+  </div>
+  <details class="menu actions-menu mobile-only">
+    <summary aria-label="Conversation actions">Actions &#9662;</summary>
+    <div class="menu__panel">
+      <form method="post" action="{{ url_for('admin.star', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">{{ 'Unstar' if conv.starred else 'Star' }}</button></form>
+      {% if conv.status == 'open' %}
+      <form method="post" action="{{ url_for('admin.change_status', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="archived"><button type="submit">Archive</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('admin.change_status', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="open"><button type="submit">Move to inbox</button></form>
+      {% endif %}
+      {% if conv.status != 'spam' %}
+      <form method="post" action="{{ url_for('admin.change_status', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="spam"><button type="submit">Mark as spam</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin.unread', cid=conv.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Mark as unread</button></form>
+      <a class="danger" href="{{ url_for('admin.delete', cid=conv.id) }}">Delete…</a>
+    </div>
+  </details>
+</section>
+
+<ol class="thread">
+  {% for m in msgs %}
+  <li class="msg {{ m.kind }}">
+    <header>
+      <b>{% if m.kind == 'in' %}{{ conv.name or conv.email }}{% elif m.kind == 'out' %}You{% else %}Private note{% endif %}
+        {% if m.source == 'email' %}<span class="tag">reply by email</span>{% endif %}
+        {% if m.sender %}<span class="tag warn" title="This reply came from a different address than the one they first wrote from">from {{ m.sender }}</span>{% endif %}</b>
+      <time data-ts="{{ m.created_at }}">{{ m.created_at|ts }}</time>
+    </header>
+    {% if m.subject %}<p class="subj">{{ m.subject }}</p>{% endif %}
+    <div class="body">{{ m.body }}</div>
+  </li>
+  {% endfor %}
+</ol>
+<div id="end"></div>
+
+<details class="card notecard">
+  <summary>Add a private note <span class="muted">(only you see it, never emailed)</span></summary>
+  <form method="post" action="{{ url_for('admin.note', cid=conv.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><textarea name="body" rows="3" maxlength="5000" aria-label="Private note" data-grow></textarea></label>
+    <button class="btn" type="submit">Save note</button>
+  </form>
+</details>
+
+<section class="card composer">
+  <h2 class="composer__title">Reply by email</h2>
+  {% if not mail_ok %}<p class="banner bad">Email is not set up yet, so replies cannot be sent. Create <code>~/mail_secrets.json</code> (see README.md).</p>{% endif %}
+  {% if error %}<p class="banner bad" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{{ url_for('admin.reply', cid=conv.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <details class="subjectline">
+      <summary>Subject: <b>{{ subject }}</b> <span class="muted">(change)</span></summary>
+      <label class="field"><span>Subject</span><input name="subject" type="text" maxlength="200" value="{{ subject }}"></label>
+    </details>
+    <label class="field"><span>Message to <em class="addr">{{ conv.email }}</em></span><textarea name="body" rows="2" maxlength="10000" required data-grow placeholder="Write your reply…">{{ draft }}</textarea></label>
+    <div class="composer__bar">
+      <span class="muted hint">Sent from your Gmail address. Their answer appears right here in this conversation (and also lands in your Gmail).</span>
+      <button class="btn primary" type="submit" {{ '' if mail_ok else 'disabled' }}>Send reply</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% set active = 'apps' %}
+{% block title %}Apps · Himanshu Joshi{% endblock %}
+
+{% block content %}
+<main class="page">
+  <div class="page__head">
+    <span class="eyebrow">03 / APPS</span>
+    <h1 class="page__title">Download apps</h1>
+    <p class="page__lead">{{ rich('apps_lead') }}</p>
+  </div>
+  <div class="wrap cards">
+    {% for a in apps %}
+    <a class="card rv" href="{{ a.link }}">
+      <div class="card__img"><img src="{{ url_for('static', filename='assets/images/' + a.img) }}" alt="{{ a.title }}" loading="lazy"></div>
+      <div class="card__body">
+        <span class="card__no">{{ '%03d' % loop.index }}</span>
+        <h3 class="card__title">{{ a.title }}</h3>
+        <p class="card__text">Genre: {{ a.genre }}</p>
+        <span class="card__link">Discover</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}
