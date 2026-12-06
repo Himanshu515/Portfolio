@@ -54,6 +54,15 @@ In the app (or any paired browser) the **Website** area lets you change the site
 
 Playables published on Playframe's showcase page (`https://playframeinteractive.vercel.app/work`, one `<iframe src="/demos/<name>.html">` each) are copied to the Playables page automatically. Because a free PythonAnywhere account may only visit a short list of websites (Playframe is not on it), **the app on your phone does the fetching**: about every 30 minutes (with the new-message check), when you open the inbox, and when you tap **Sync now** (Website -> Playables). It only downloads what changed (ETags), keeps your own playables untouched, hides (never deletes) playables that Playframe removes, and hides the older copy of a playable that Playframe renamed. The server can also do it itself if the account ever gets open internet access (**Try a sync from the server**, or `python3 sync_playframe.py`). Playframe's address and page name can be changed in Playables -> Playframe settings.
 
+### GitHub
+
+The whole site is in the GitHub repository **Himanshu515/Portfolio**. It is kept up to date in two ways:
+
+- **From this PC** (code, templates, pictures you change in this folder): a Windows scheduled task, "Portfolio GitHub Auto-Sync", runs `tools/auto_sync.ps1` at sign-in and every 15 minutes. It commits whatever changed and pushes it (`.gitignore` keeps secrets, databases, the visitor messages and update zips out). Its log is `%LOCALAPPDATA%\PortfolioAutoSync\sync.log`. Remove it with `powershell -ExecutionPolicy Bypass -File tools\install_auto_sync.ps1 -Remove`.
+- **From the app** (everything you change in the Website editor): `github_backup.py` copies it to the same repository a few seconds after each change: `site-data/site.json` (projects, apps, playables list, texts), `site-data/playables/`, `site-data/demos/` and the uploaded pictures and videos in `static/assets/images/u-*` (files over 25 MB are left out). It needs a GitHub token that can only write the contents of that one repository: make it on GitHub (Settings -> Developer settings -> Fine-grained tokens -> only the `Portfolio` repository -> Contents: Read and write), then run `python3 github_setup.py` in the PythonAnywhere console and paste it (hidden). The token is saved only in `~/github_secrets.json`.
+
+To restore the app-edited content from GitHub: clone the repository, then `python3 restore_content.py <the cloned folder>`.
+
 ### Whole conversations in the portal
 
 Replies are sent from the portal (from your Gmail address). Each one carries a secret tagged address in its Reply-To, like `you+hjc12ab34cd56@gmail.com`; Gmail delivers it to your normal inbox. When the person answers, the portal finds that answer in Gmail and files it into the same conversation. The answer also stays in your Gmail.

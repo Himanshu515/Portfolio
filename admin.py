@@ -25,6 +25,7 @@ from flask import Blueprint, Response, abort, current_app, g, redirect, render_t
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from werkzeug.exceptions import NotFound
 
+import github_backup
 import mailer
 import mailsync
 import store
@@ -120,6 +121,14 @@ def lock_down_headers(resp):
     resp.headers['Referrer-Policy'] = 'no-referrer'
     resp.headers['X-Content-Type-Options'] = 'nosniff'
     resp.headers['Content-Security-Policy'] = CSP
+    return resp
+
+
+@bp.after_request
+def copy_changes_to_github(resp):
+    """After any change made in the website editor (and after a Playframe sync) copy it to GitHub, once the answer has been sent."""
+    if request.method == 'POST' and resp.status_code < 400 and (request.path.startswith('/admin/site') or request.path == '/admin/playframe/done'):
+        resp.call_on_close(github_backup.sync_if_due)
     return resp
 
 
@@ -416,7 +425,9 @@ def notify():
         since = int(request.form.get('since', '-1'))
     except ValueError:
         since = -1
-    return Response(json.dumps(store.notify_summary(since)), mimetype='application/json')
+    resp = Response(json.dumps(store.notify_summary(since)), mimetype='application/json')
+    resp.call_on_close(lambda: github_backup.sync_if_due(600))   # safety net: copy any change to GitHub that an earlier try missed
+    return resp
 
 
 # ------------------------------------------------------------------ export and devices

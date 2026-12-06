@@ -5,6 +5,7 @@
 <h1>Your website</h1>
 <p class="muted">Change what visitors see. Every change is live straight away.</p>
 {% if ok %}<p class="banner ok" role="status">{{ ok }}</p>{% endif %}
+{% if error %}<p class="banner bad" role="alert">{{ error }}</p>{% endif %}
 
 <div class="tiles">
   <a class="tile" href="{{ url_for('admin.site_list', section='works') }}"><b>{{ c.works }}</b><span>Mini projects</span></a>
@@ -18,6 +19,23 @@
   <h2>Playframe sync</h2>
   {% include "admin/_pf_status.html" %}
   <p><a class="btn" href="{{ url_for('admin.site_playables') }}">Playables and Playframe</a></p>
+</section>
+
+<section class="card">
+  <h2>GitHub backup</h2>
+  {% if not gh.configured %}
+  <p class="muted">Not switched on yet. Once it is, everything you change in the app (projects, playables, texts, pictures) is copied to your GitHub repository by itself, a few seconds after each change.</p>
+  <p class="muted">One-time setup, in the PythonAnywhere console: <code>cd ~/himanshujoshi &amp;&amp; python3 github_setup.py</code> and paste a GitHub token that can write to the repository.</p>
+  {% else %}
+  <p>
+    {% if gh.ok and gh.current %}<span class="tag ok">up to date</span>{% elif gh.tried and not gh.ok %}<span class="tag bad">last try failed</span>{% else %}<span class="tag warn">waiting for the next copy</span>{% endif %}
+    {% if gh.at %}last copied <time data-ts="{{ gh.at }}">{{ gh.at }}</time>{% if gh.commit %} (commit {{ gh.commit }}){% endif %}{% endif %}
+  </p>
+  <p class="muted">Copied to <a href="https://github.com/{{ gh.repo }}" target="_blank" rel="noopener">github.com/{{ gh.repo }}</a>, in the folder <code>site-data</code> and <code>static/assets/images</code>.</p>
+  {% if gh.error %}<p class="banner bad">{{ gh.error }}</p>{% endif %}
+  {% if gh.skipped %}<p class="muted">Left out because they are over 25 MB: {{ gh.skipped|join(', ') }}.</p>{% endif %}
+  <form method="post" action="{{ url_for('admin.site_github') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn" type="submit">Back up to GitHub now</button></form>
+  {% endif %}
 </section>
 
 <p><a class="btn" href="/" target="_blank" rel="noopener">View the website</a></p>

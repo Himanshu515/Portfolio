@@ -13,6 +13,7 @@ from urllib.parse import unquote
 from flask import Response, abort, redirect, request, url_for
 
 import content
+import github_backup
 import playframe
 from admin import APP_AGENT, bp, login_required, page, with_counts
 
@@ -48,7 +49,19 @@ def site_home():
     c = content.counts()
     items = content.all_items()
     hidden = sum(1 for i in items if i['hidden']) + sum(1 for p in content.all_playables() if p['hidden'] or p['gone'])
-    return page('admin/site_home.html', **_ctx(c=c, hidden=hidden, pf=_pf(), pfs=playframe.settings(), ok=request.args.get('ok', '')))
+    return page('admin/site_home.html', **_ctx(c=c, hidden=hidden, pf=_pf(), pfs=playframe.settings(), gh=github_backup.status(), ok=request.args.get('ok', ''),
+                                              error=request.args.get('error', '')))
+
+
+@bp.route('/site/github', methods=['POST'])
+@login_required
+def site_github():
+    st = github_backup.sync()
+    if not st.get('configured'):
+        return redirect(url_for('admin.site_home', error='The GitHub backup is not set up yet (see the instructions on this page).'))
+    if st.get('ok'):
+        return redirect(url_for('admin.site_home', ok='GitHub is up to date.' + (' Copied %d file%s.' % (st['files'], '' if st['files'] == 1 else 's') if st.get('files') else '')))
+    return redirect(url_for('admin.site_home', error=st.get('error') or 'The backup did not work.'))
 
 
 # ------------------------------------------------------------------ mini projects and apps
