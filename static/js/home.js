@@ -176,14 +176,14 @@
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 100);
 
     // a little studio to reflect: bright panels in the accent colours
-    var env = new T.Scene(); env.background = new T.Color(0x03050b);
-    [[0xffffff, 8, 16, 3, 0, 8, 2], [0x2d7dff, 7, 3, 14, -9, 0, 3], [0x62b8ff, 6, 3, 12, 9, 1, 4], [0xa58bff, 4, 12, 2, 0, -8, 3], [0xffffff, 4, 2, 10, 0, 1, -9]].forEach(function (p) {
+    var env = new T.Scene(); env.background = new T.Color(0x070605);
+    [[0xffffff, 8, 16, 3, 0, 8, 2], [0xd9b48a, 7, 3, 14, -9, 0, 3], [0xf0d3a8, 6, 3, 12, 9, 1, 4], [0xffe0b0, 4, 12, 2, 0, -8, 3], [0xffffff, 4, 2, 10, 0, 1, -9]].forEach(function (p) {
       var m = new T.Mesh(new T.PlaneGeometry(p[3], p[4]), new T.MeshBasicMaterial({ color: new T.Color(p[0]).multiplyScalar(p[1]), side: T.DoubleSide }));
       m.position.set(p[5], p[6], p[7]); m.lookAt(0, 0, 0); env.add(m);
     });
     var pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.03).texture; pm.dispose();
     var key = new T.DirectionalLight(0xffffff, 2.4); key.position.set(4, 6, 8); scene.add(key);
-    var rim = new T.PointLight(0x2d7dff, 140, 40); rim.position.set(-6, -3, 5); scene.add(rim);
+    var rim = new T.PointLight(0xd9b48a, 140, 40); rim.position.set(-6, -3, 5); scene.add(rim);
 
     // the "H" and the "J", built from the same outlines as the logo
     var S = 80, K = Math.tan(13 * Math.PI / 180);
@@ -196,8 +196,8 @@
     bez(228, 282, 240, 284, 252, 284); bez(286, 284, 300, 270, 300, 240); J.closePath();
     var opts = { depth: 0.6, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.09, bevelSegments: 8, curveSegments: 32 };
     var shear = new T.Matrix4().set(1, K, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
-    var mat = new T.MeshPhysicalMaterial({ color: 0xeaf3ff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 2.2, ior: 1.52, clearcoat: 1, clearcoatRoughness: 0.03,
-      envMapIntensity: 2.4, attenuationColor: new T.Color(0x8fc4ff), attenuationDistance: 2.4, iridescence: 0.9, iridescenceIOR: 1.4, specularIntensity: 1 });
+    var mat = new T.MeshPhysicalMaterial({ color: 0xfff4e4, metalness: 0, roughness: 0.04, transmission: 1, thickness: 2.2, ior: 1.52, clearcoat: 1, clearcoatRoughness: 0.03,
+      envMapIntensity: 2.4, attenuationColor: new T.Color(0xffe2bd), attenuationDistance: 2.4, iridescence: 0.9, iridescenceIOR: 1.4, specularIntensity: 1 });
     var group = new T.Group();
     [H, J].forEach(function (sh) { var g = new T.ExtrudeGeometry(sh, opts); g.applyMatrix4(shear); g.translate(0, 0, -0.3); group.add(new T.Mesh(g, mat)); });
     scene.add(group);
@@ -212,23 +212,23 @@
       g.textAlign = "left"; g.textBaseline = "middle";
       function fit(text, width) { g.font = font(100); return 100 * width / g.measureText(text).width; }
       function skewAt(cy) { g.setTransform(1, 0, -k, 1, k * cy, 0); }
-      var blue = g.createLinearGradient(0, 0, 0, ch); blue.addColorStop(0.15, "#9fd0ff"); blue.addColorStop(0.55, "#2d7dff"); blue.addColorStop(1, "#1b56d6");
+      var blue = g.createLinearGradient(0, 0, 0, ch); blue.addColorStop(0.15, "#f6e2c0"); blue.addColorStop(0.55, "#d9b48a"); blue.addColorStop(1, "#a8814f");
       if (portrait) {
         var s1 = fit("HIMANSHU", cw * 0.86), s2 = fit("JOSHI", cw * 0.86), sz = Math.min(s1, s2 * 1.0, 520);
         g.font = font(sz); skewAt(ch * 0.4); g.fillStyle = "#fff"; g.shadowColor = "rgba(255,255,255,.35)"; g.shadowBlur = 40; g.fillText("HIMANSHU", (cw - g.measureText("HIMANSHU").width) / 2, ch * 0.4);
-        skewAt(ch * 0.64); g.fillStyle = blue; g.shadowColor = "rgba(45,125,255,.8)"; g.shadowBlur = 60; g.fillText("JOSHI", (cw - g.measureText("JOSHI").width) / 2, ch * 0.64);
+        skewAt(ch * 0.64); g.fillStyle = blue; g.shadowColor = "rgba(217, 180, 138,.7)"; g.shadowBlur = 30; g.fillText("JOSHI", (cw - g.measureText("JOSHI").width) / 2, ch * 0.64);
       } else {
         var gap = 0.2, sz2 = fit("HIMANSHU JOSHI", cw * 0.9) * 0.96; g.font = font(sz2);
         var wa = g.measureText("HIMANSHU").width, wb = g.measureText("JOSHI").width, total = wa + wb + sz2 * gap, x0 = (cw - total) / 2, cy = ch * 0.5;
         skewAt(cy); g.fillStyle = "#fff"; g.shadowColor = "rgba(255,255,255,.3)"; g.shadowBlur = 40; g.fillText("HIMANSHU", x0, cy);
-        g.fillStyle = blue; g.shadowColor = "rgba(45,125,255,.85)"; g.shadowBlur = 70; g.fillText("JOSHI", x0 + wa + sz2 * gap, cy);
+        g.fillStyle = blue; g.shadowColor = "rgba(217, 180, 138,.85)"; g.shadowBlur = 70; g.fillText("JOSHI", x0 + wa + sz2 * gap, cy);
       }
       if (nameTex) nameTex.dispose();
       nameTex = new T.CanvasTexture(cv); nameTex.encoding = T.sRGBEncoding; nameTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); nameTex.generateMipmaps = true; nameTex.minFilter = T.LinearMipmapLinearFilter;
       nameMesh.material.map = nameTex; nameMesh.material.needsUpdate = true; nameMesh.userData.ratio = ch / cw; namePortrait = portrait;
     }
 
-    var pointer = { x: 0, y: 0 }, rot = { x: 0, y: 0 }, running = false, scrollP = 0, started = performance.now();
+    var pointer = { x: 0, y: 0 }, rot = { x: 0, y: 0 }, running = false, scrollP = 0, started = performance.now(), gY = 0, gS = 1;
     addEventListener("pointermove", function (e) { pointer.x = (e.clientX / innerWidth - 0.5) * 2; pointer.y = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
     function resize() {
       var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
@@ -237,7 +237,8 @@
       var portrait = w / h < 0.85; if (portrait !== namePortrait) drawName(portrait);
       var visH = 2 * (d + 1.7) * Math.tan(camera.fov * Math.PI / 360), visW = visH * camera.aspect;
       var pw = portrait ? visW * 0.98 : visW * 0.97; nameMesh.scale.set(pw, pw * nameMesh.userData.ratio, 1);
-      nameMesh.position.y = portrait ? -visH * 0.03 : -visH * 0.025;
+      nameMesh.position.y = portrait ? -visH * 0.07 : -visH * 0.025;
+      gY = portrait ? visH * 0.15 : 0; gS = portrait ? 0.8 : 1;
     }
     var ready = function () { resize(); heroScene.classList.add("hero--gl"); };
     new ResizeObserver(resize).observe(canvas);
@@ -249,8 +250,8 @@
       rot.x += (pointer.y * 0.28 - rot.x) * 0.06; rot.y += (pointer.x * 0.55 - rot.y) * 0.06;
       group.rotation.x = rot.x + Math.sin(t * 0.7) * 0.05;
       group.rotation.y = 0.38 + rot.y + Math.sin(t * 0.45) * 0.22 + scrollP * 1.6;
-      group.position.y = Math.sin(t * 0.9) * 0.1;
-      group.scale.setScalar(1 + scrollP * 0.1);
+      group.position.y = gY + Math.sin(t * 0.9) * 0.1;
+      group.scale.setScalar(gS * (1 + scrollP * 0.1));
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
     }

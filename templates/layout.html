@@ -20,7 +20,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>{% block title %}Himanshu Joshi · Game & Playable Ad Developer{% endblock %}</title>
   <meta name="description" content="{% block desc %}Portfolio of Himanshu Joshi — game developer, playable ad developer and AR/VR developer. Unity, Autodesk Maya, and playable ads you can try live.{% endblock %}">
-  <meta name="theme-color" content="#090c15">
+  <meta name="theme-color" content="#070707">
   <meta property="og:title" content="Himanshu Joshi — Game & Playable Ad Developer">
   <meta property="og:description" content="Playable games, AR/VR experiments and mini projects. Try the playables live.">
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='assets/favicon-32.png') }}?v=2">
@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=3">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}?v=4">
   <script>
     document.documentElement.classList.remove('no-js');
     try { if (sessionStorage.getItem('hjIntro')) document.documentElement.classList.add('no-intro'); } catch (e) {}
@@ -83,6 +83,6 @@
   <div class="hud" aria-hidden="true"><span class="hud__rec">REC</span><span id="tc">00:00:00:00</span></div>
 
   {% block scripts %}{% endblock %}
-  <script src="{{ url_for('static', filename='js/site.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='js/site.js') }}?v=4"></script>
 </body>
 </html>
