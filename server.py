@@ -32,7 +32,7 @@ def render_project(slug):
 def shared():
     v = content.view()
     return {'year': datetime.now().year, 'works': v['works'], 'apps': v['apps'], 'playables': v['playables'], 'cats': v['cats'],
-            't': content.text, 'rich': content.rich, 'br': content.br, 'skills': content.skills, 'phone_href': content.phone_href}
+            't': content.text, 'rich': content.rich, 'br': content.br, 'lines': content.lines, 'skills': content.skills, 'phone_href': content.phone_href}
 
 
 @app.route('/')
