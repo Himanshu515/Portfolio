@@ -43,7 +43,13 @@ try {
         if ($LASTEXITCODE -eq 0) { Log "committed $changed changed file(s)" } else { Log "commit failed: $out"; return }
     }
 
-    $out = git pull --rebase --autostash -q origin main 2>&1
+    # fetch and rebase as two explicit steps (a plain "git pull" can trip over another program fetching at the same moment)
+    $out = git fetch -q origin main 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Log "could not reach GitHub, will try again at the next run: $out"
+        return
+    }
+    $out = git rebase --autostash -q origin/main 2>&1
     if ($LASTEXITCODE -ne 0) {
         git rebase --abort 2>&1 | Out-Null
         Log "could not combine with GitHub's newer changes (nothing was pushed): $out"
