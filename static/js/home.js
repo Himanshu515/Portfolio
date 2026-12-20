@@ -30,7 +30,7 @@
   function measure() {
     vw = innerWidth; vh = innerHeight;
     var vmin = Math.min(vw, vh) / 100;
-    fit = Math.min(0.82 * vh / (vh + 36 * vmin), 0.9 * vw / (vw + 14 * vmin));
+    fit = Math.min(0.72 * vh / (vh + 36 * vmin), 0.84 * vw / (vw + 14 * vmin));
     top = stage.getBoundingClientRect().top + scrollY;
     stage.style.setProperty("--stage-vh", 100 + SEG.hold + SEG.pull + SEG.rest + SEG.push + (N ? browse : 40));
   }
@@ -60,9 +60,10 @@
     monitor.style.setProperty("--s", s.toFixed(4));
     monitor.style.setProperty("--ty", (-5 * roomO).toFixed(2) + "vh");
     stage.style.setProperty("--room-o", roomO.toFixed(3));
+    if (roomGL) roomGL.update(roomO);
     stage.style.setProperty("--room-s", (1.18 - 0.18 * roomO).toFixed(4));
     monitor.style.setProperty("--screen-r", (3 * roomO).toFixed(2) + "vmin");
-    monitor.style.setProperty("--crt", (0.2 + 0.55 * roomO).toFixed(2));
+    monitor.style.setProperty("--crt", (0.03 + 0.72 * roomO).toFixed(2));
     monitor.style.setProperty("--glare", roomO.toFixed(2));
     if (state.lastRoom !== undefined && state.lastRoom < 0.5 && roomO >= 0.5) Sfx.whoosh();
     state.lastRoom = roomO;
@@ -164,7 +165,18 @@
 
   /* ---------------------------------------------------------------------------------------------------------------
      the glass monogram (three.js): a transparent, glossy "HJ" that follows the pointer */
-  var glass = initGlass();
+  function studioEnv(T, renderer) {
+    // a little studio to reflect: bright panels in the accent colours
+    var env = new T.Scene(); env.background = new T.Color(0x070605);
+    [[0xffffff, 8, 16, 3, 0, 8, 2], [0xd9b48a, 7, 3, 14, -9, 0, 3], [0xf0d3a8, 6, 3, 12, 9, 1, 4], [0xffe0b0, 4, 12, 2, 0, -8, 3], [0xffffff, 4, 2, 10, 0, 1, -9]].forEach(function (p) {
+      var m = new T.Mesh(new T.PlaneGeometry(p[3], p[4]), new T.MeshBasicMaterial({ color: new T.Color(p[0]).multiplyScalar(p[1]), side: T.DoubleSide }));
+      m.position.set(p[5], p[6], p[7]); m.lookAt(0, 0, 0); env.add(m);
+    });
+    var pm = new T.PMREMGenerator(renderer), tex = pm.fromScene(env, 0.03).texture; pm.dispose();
+    return tex;
+  }
+
+  var glass = null, roomGL = null;
   function initGlass() {
     var canvas = $("#glass"), fb = $("#heroFallback");
     var fail = function () { if (fb) fb.hidden = false; if (canvas) canvas.hidden = true; return null; };
@@ -172,16 +184,10 @@
     var T = window.THREE, renderer;
     try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); } catch (e) { return fail(); }
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
-    renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+    renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 100);
 
-    // a little studio to reflect: bright panels in the accent colours
-    var env = new T.Scene(); env.background = new T.Color(0x070605);
-    [[0xffffff, 8, 16, 3, 0, 8, 2], [0xd9b48a, 7, 3, 14, -9, 0, 3], [0xf0d3a8, 6, 3, 12, 9, 1, 4], [0xffe0b0, 4, 12, 2, 0, -8, 3], [0xffffff, 4, 2, 10, 0, 1, -9]].forEach(function (p) {
-      var m = new T.Mesh(new T.PlaneGeometry(p[3], p[4]), new T.MeshBasicMaterial({ color: new T.Color(p[0]).multiplyScalar(p[1]), side: T.DoubleSide }));
-      m.position.set(p[5], p[6], p[7]); m.lookAt(0, 0, 0); env.add(m);
-    });
-    var pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.03).texture; pm.dispose();
+    scene.environment = studioEnv(T, renderer);
     var key = new T.DirectionalLight(0xffffff, 2.4); key.position.set(4, 6, 8); scene.add(key);
     var rim = new T.PointLight(0xd9b48a, 140, 40); rim.position.set(-6, -3, 5); scene.add(rim);
 
@@ -196,8 +202,8 @@
     bez(228, 282, 240, 284, 252, 284); bez(286, 284, 300, 270, 300, 240); J.closePath();
     var opts = { depth: 0.6, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.09, bevelSegments: 8, curveSegments: 32 };
     var shear = new T.Matrix4().set(1, K, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
-    var mat = new T.MeshPhysicalMaterial({ color: 0xfff4e4, metalness: 0, roughness: 0.04, transmission: 1, thickness: 2.2, ior: 1.52, clearcoat: 1, clearcoatRoughness: 0.03,
-      envMapIntensity: 2.4, attenuationColor: new T.Color(0xffe2bd), attenuationDistance: 2.4, iridescence: 0.9, iridescenceIOR: 1.4, specularIntensity: 1 });
+    var mat = new T.MeshPhysicalMaterial({ color: 0xf0dcc0, metalness: 0, roughness: 0.03, transmission: 1, thickness: 0.6, ior: 1.15, clearcoat: 1, clearcoatRoughness: 0.03,
+      envMapIntensity: 1.5, attenuationColor: new T.Color(0xe9bf86), attenuationDistance: 3, iridescence: 0.3, iridescenceIOR: 1.3, specularIntensity: 1 });
     var group = new T.Group();
     [H, J].forEach(function (sh) { var g = new T.ExtrudeGeometry(sh, opts); g.applyMatrix4(shear); g.translate(0, 0, -0.3); group.add(new T.Mesh(g, mat)); });
     scene.add(group);
@@ -215,13 +221,13 @@
       var blue = g.createLinearGradient(0, 0, 0, ch); blue.addColorStop(0.15, "#f6e2c0"); blue.addColorStop(0.55, "#d9b48a"); blue.addColorStop(1, "#a8814f");
       if (portrait) {
         var s1 = fit("HIMANSHU", cw * 0.86), s2 = fit("JOSHI", cw * 0.86), sz = Math.min(s1, s2 * 1.0, 520);
-        g.font = font(sz); skewAt(ch * 0.4); g.fillStyle = "#fff"; g.shadowColor = "rgba(255,255,255,.35)"; g.shadowBlur = 40; g.fillText("HIMANSHU", (cw - g.measureText("HIMANSHU").width) / 2, ch * 0.4);
-        skewAt(ch * 0.64); g.fillStyle = blue; g.shadowColor = "rgba(217, 180, 138,.7)"; g.shadowBlur = 30; g.fillText("JOSHI", (cw - g.measureText("JOSHI").width) / 2, ch * 0.64);
+        g.font = font(sz); skewAt(ch * 0.4); g.fillStyle = "#f3efe8"; g.shadowColor = "rgba(255,255,255,.2)"; g.shadowBlur = 20; g.fillText("HIMANSHU", (cw - g.measureText("HIMANSHU").width) / 2, ch * 0.4);
+        skewAt(ch * 0.64); g.fillStyle = blue; g.shadowColor = "rgba(217, 180, 138,.7)"; g.shadowBlur = 16; g.fillText("JOSHI", (cw - g.measureText("JOSHI").width) / 2, ch * 0.64);
       } else {
         var gap = 0.2, sz2 = fit("HIMANSHU JOSHI", cw * 0.9) * 0.96; g.font = font(sz2);
         var wa = g.measureText("HIMANSHU").width, wb = g.measureText("JOSHI").width, total = wa + wb + sz2 * gap, x0 = (cw - total) / 2, cy = ch * 0.5;
-        skewAt(cy); g.fillStyle = "#fff"; g.shadowColor = "rgba(255,255,255,.3)"; g.shadowBlur = 40; g.fillText("HIMANSHU", x0, cy);
-        g.fillStyle = blue; g.shadowColor = "rgba(217, 180, 138,.85)"; g.shadowBlur = 70; g.fillText("JOSHI", x0 + wa + sz2 * gap, cy);
+        skewAt(cy); g.fillStyle = "#f3efe8"; g.shadowColor = "rgba(255,255,255,.18)"; g.shadowBlur = 24; g.fillText("HIMANSHU", x0, cy);
+        g.fillStyle = blue; g.shadowColor = "rgba(217, 180, 138,.55)"; g.shadowBlur = 22; g.fillText("JOSHI", x0 + wa + sz2 * gap, cy);
       }
       if (nameTex) nameTex.dispose();
       nameTex = new T.CanvasTexture(cv); nameTex.encoding = T.sRGBEncoding; nameTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); nameTex.generateMipmaps = true; nameTex.minFilter = T.LinearMipmapLinearFilter;
@@ -238,7 +244,7 @@
       var visH = 2 * (d + 1.7) * Math.tan(camera.fov * Math.PI / 360), visW = visH * camera.aspect;
       var pw = portrait ? visW * 0.98 : visW * 0.97; nameMesh.scale.set(pw, pw * nameMesh.userData.ratio, 1);
       nameMesh.position.y = portrait ? -visH * 0.07 : -visH * 0.025;
-      gY = portrait ? visH * 0.15 : 0; gS = portrait ? 0.8 : 1;
+      gY = portrait ? visH * 0.15 : visH * 0.085; gS = portrait ? 0.8 : 0.94;
     }
     var ready = function () { resize(); heroScene.classList.add("hero--gl"); };
     new ResizeObserver(resize).observe(canvas);
@@ -259,6 +265,78 @@
       start: function () { if (!running) { running = true; resize(); requestAnimationFrame(loop); } },
       stop: function () { running = false; },
       scroll: function (p) { scrollP = p; }
+    };
+  }
+
+  /* ---------------------------------------------------------------------------------------------------------------
+     the room: free CC0 models from Poly Haven standing around the monitor */
+  function initRoom() {
+    var canvas = $("#roomGL"); if (!canvas || !window.THREE || !window.GLTFLoader || reduce) return null;
+    $(".stage__pin").appendChild(canvas);   // lives above the monitor so props can stand in front of it
+    var T = window.THREE, renderer;
+    try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); } catch (e) { return null; }
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(22, 1, 0.1, 400), DIST = 60;
+    scene.environment = studioEnv(T, renderer);
+    var key = new T.DirectionalLight(0xffe6c4, 1.5); key.position.set(-5, 9, 8); scene.add(key);
+    var rim = new T.PointLight(0xd9b48a, 90, 120); rim.position.set(10, 4, 10); scene.add(rim);
+    var base = canvas.dataset.models || "/static/models/";
+    // x / y: where the base of the model stands (fraction of the screen); h: its height (fraction of screen height)
+    var DEFS = [
+      { id: "potted_plant_02", x: 0.065, y: 0.94, h: 0.46, ry: 0.5, p: { x: 0.1, y: 0.985, h: 0.22 } },
+      { id: "potted_plant_04", x: 0.94, y: 0.93, h: 0.2, ry: -0.7, p: { x: 0.92, y: 0.985, h: 0.1 } },
+      { id: "boombox", x: 0.3, y: 0.965, h: 0.15, ry: 0.4, p: { x: 0.36, y: 0.985, h: 0.06 } },
+      { id: "gaming_console", x: 0.79, y: 0.835, w: 0.2, ry: -0.5, p: { x: 0.74, y: 0.985, w: 0.15 } },
+      { id: "gamepad", x: 0.6, y: 0.925, w: 0.13, ry: 0.35, rx: 0.5, p: { x: 0.57, y: 0.99, w: 0.07 } }
+    ];
+    var items = [], loaded = 0, w = 0, h = 0, wpp = 1, pointer = 0, vis = false, running = false, started = performance.now();
+    var shadowTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+      r.addColorStop(0, "rgba(0,0,0,.65)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+    var loader = new window.GLTFLoader();
+    function place() {
+      items.forEach(function (it) {
+        var d = (w / h < 0.8 && it.def.p) ? it.def.p : it.def;   // a smaller, tidier layout on tall phone screens
+        var s = (d.w ? d.w * h * wpp / it.span : d.h * h * wpp / it.height);
+        it.wrap.scale.setScalar(s);
+        it.wrap.position.set((d.x - 0.5) * w * wpp, (0.5 - d.y) * h * wpp, 0);
+      });
+    }
+    function resize() {
+      w = canvas.clientWidth; h = canvas.clientHeight; if (!w || !h) return;
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.set(0, 0, DIST); camera.updateProjectionMatrix();
+      wpp = 2 * DIST * Math.tan(camera.fov * Math.PI / 360) / h; place();
+    }
+    function add(def) {
+      loader.load(base + def.id + "/" + def.id + "_1k.gltf", function (gltf) {
+        var obj = gltf.scene, box = new T.Box3().setFromObject(obj), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
+        obj.traverse(function (n) { if (n.isMesh && n.material) { (Array.isArray(n.material) ? n.material : [n.material]).forEach(function (m) { m.envMapIntensity = 0.35; }); } });
+        obj.position.set(-c.x, -box.min.y, -c.z);
+        var wrap = new T.Group(); wrap.add(obj);
+        var sh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false }));
+        var sd = Math.max(size.x, size.z) * 1.9; sh.scale.set(sd, sd, 1); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.002 * size.y; wrap.add(sh);
+        scene.add(wrap);
+        items.push({ def: def, wrap: wrap, height: size.y, span: Math.max(size.x, size.z) });
+        if (++loaded === DEFS.length) { room.classList.add("room--gl"); }
+        resize();
+      }, undefined, function () { /* a missing model just leaves the CSS props in place */ });
+    }
+    function loop(now) {
+      if (!vis) { running = false; return; }
+      var t = (now - started) * 0.001;
+      items.forEach(function (it, i) {
+        it.wrap.rotation.y = it.def.ry + Math.sin(t * 0.5 + i * 1.7) * 0.14 + pointer * 0.3;
+        it.wrap.rotation.x = (it.def.rx || 0.1);
+      });
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    addEventListener("pointermove", function (e) { pointer = (e.clientX / innerWidth - 0.5) * 2; }, { passive: true });
+    new ResizeObserver(resize).observe(canvas);
+    var go = function () { DEFS.forEach(add); resize(); };
+    if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200);
+    return {
+      update: function (o) { vis = o > 0.02; if (vis && !running && items.length) { running = true; requestAnimationFrame(loop); } }
     };
   }
 
@@ -341,6 +419,13 @@
   addEventListener("resize", function () { measure(); frame(); });
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("load", function () { measure(); frame(); });
-  if (glass) glass.start();
+  function boot3d() {
+    if (boot3d.done) return; boot3d.done = true;
+    glass = initGlass(); roomGL = initRoom();
+    if (glass && state.scene === "hero") glass.start();
+    frame();
+  }
+  if (window.THREE && window.GLTFLoader) boot3d();
+  else { addEventListener("hj:three", boot3d, { once: true }); setTimeout(boot3d, 7000); }
   frame();
 })();

@@ -24,8 +24,9 @@
   <!-- 1 · the stage: hero, pull back to a retro monitor, push in to the playables -->
   <section class="stage" id="stage" aria-label="Introduction and selected playables">
     <div class="stage__pin">
-      <div class="room" aria-hidden="true">
+      <div class="room" id="room" aria-hidden="true">
         <div class="room__desk"></div>
+        <canvas class="room__gl" id="roomGL" data-models="{{ url_for('static', filename='models/') }}"></canvas>
         <svg class="prop prop--plant l" viewBox="0 0 100 220" fill="none"><g fill="#2a2014" stroke="#4a3b28" stroke-width="1"><path d="M50 220 C48 150 40 90 8 20 C46 50 58 110 50 220Z"/><path d="M52 220 C58 140 70 80 98 6 C70 60 52 120 52 220Z"/><path d="M50 220 C46 160 30 120 2 96 C34 104 50 150 50 220Z"/></g></svg>
         <svg class="prop prop--plant r" viewBox="0 0 100 220" fill="none"><g fill="#2a2014" stroke="#4a3b28" stroke-width="1"><path d="M50 220 C48 150 40 90 8 20 C46 50 58 110 50 220Z"/><path d="M52 220 C58 140 70 80 98 6 C70 60 52 120 52 220Z"/><path d="M50 220 C46 160 30 120 2 96 C34 104 50 150 50 220Z"/></g></svg>
         <div class="prop prop--speaker l"></div><div class="prop prop--speaker r"></div>
@@ -173,6 +174,11 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
-<script src="{{ url_for('static', filename='js/home.js') }}?v=4"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js"}}</script>
+<script type="module">
+  import * as THREE from "three";
+  import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/loaders/GLTFLoader.js";
+  window.THREE = THREE; window.GLTFLoader = GLTFLoader; window.dispatchEvent(new Event("hj:three"));
+</script>
+<script src="{{ url_for('static', filename='js/home.js') }}?v=5"></script>
 {% endblock %}
