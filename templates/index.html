@@ -1,184 +1,34 @@
 {% extends "layout.html" %}
 {% set active = 'home' %}
+{% set show_loader = true %}
 {% set hide_footer = true %}
 {% block title %}Himanshu Joshi · Game & Playable Ad Developer{% endblock %}
 
-{# the monogram: used by the intro, the fallback and (as shapes) by the 3D glass logo #}
-{% macro monogram() -%}
-<g transform="translate(70 0) skewX(-13)"><path d="M40 30 H94 V150 H154 V30 H208 V330 H154 V204 H94 V330 H40 Z"/><path d="M300 30 H354 V250 C354 308 322 340 268 340 C246 340 230 336 218 330 V278 C228 282 240 284 252 284 C286 284 300 270 300 240 Z"/></g>
-{%- endmacro %}
-
-{% block intro %}
-<div class="intro" id="intro" role="dialog" aria-label="Welcome">
-  <div class="intro__lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <svg class="intro__mark" viewBox="0 0 440 370" aria-hidden="true">{{ monogram() }}</svg>
-  <div class="intro__cap">Himanshu Joshi · <b>Game &amp; playable ad developer</b></div>
-  <div class="intro__go">Click to enter</div>
-  <button class="intro__skip" id="introSkip" type="button">Skip intro</button>
-</div>
-{% endblock %}
-
 {% block content %}
-<main id="home">
+<main class="hero">
+  <canvas id="cubes" aria-hidden="true"></canvas>
 
-  <!-- 1 · the stage: hero, pull back to a retro monitor, push in to the playables -->
-  <section class="stage" id="stage" aria-label="Introduction and selected playables">
-    <div class="stage__pin">
-      <div class="room" id="room" aria-hidden="true">
-        <div class="room__desk"></div>
-        <canvas class="room__gl" id="roomGL" data-models="{{ url_for('static', filename='models/') }}"></canvas>
-        <svg class="prop prop--plant l" viewBox="0 0 100 220" fill="none"><g fill="#2a2014" stroke="#4a3b28" stroke-width="1"><path d="M50 220 C48 150 40 90 8 20 C46 50 58 110 50 220Z"/><path d="M52 220 C58 140 70 80 98 6 C70 60 52 120 52 220Z"/><path d="M50 220 C46 160 30 120 2 96 C34 104 50 150 50 220Z"/></g></svg>
-        <svg class="prop prop--plant r" viewBox="0 0 100 220" fill="none"><g fill="#2a2014" stroke="#4a3b28" stroke-width="1"><path d="M50 220 C48 150 40 90 8 20 C46 50 58 110 50 220Z"/><path d="M52 220 C58 140 70 80 98 6 C70 60 52 120 52 220Z"/><path d="M50 220 C46 160 30 120 2 96 C34 104 50 150 50 220Z"/></g></svg>
-        <div class="prop prop--speaker l"></div><div class="prop prop--speaker r"></div>
-        <div class="prop prop--carts"><i data-l="PLAYABLE 01"></i><i data-l="REEL 07"></i><i data-l="LEVEL 99"></i></div>
-        <svg class="prop prop--pad" viewBox="0 0 160 90" aria-hidden="true"><path d="M30 14 H130 C148 14 158 36 154 60 C151 78 140 86 128 80 L108 66 H52 L32 80 C20 86 9 78 6 60 C2 36 12 14 30 14Z" fill="#26211a" stroke="#5a4a35"/><circle cx="118" cy="34" r="6" fill="#d9b48a"/><circle cx="132" cy="44" r="6" fill="#f0d3a8"/><circle cx="104" cy="44" r="6" fill="#d9b48a"/><circle cx="118" cy="54" r="6" fill="#f0d3a8"/><path d="M42 30h8v-8h8v8h8v8h-8v8h-8v-8h-8z" fill="#5a4a35"/></svg>
-      </div>
+  <p class="hero__who">Himanshu Joshi<br><span>{{ br('home_roles') }}</span></p>
 
-      <div class="monitor" id="monitor">
-        <div class="monitor__body" aria-hidden="true">
-          <div class="monitor__panel"><span><i></i>HJ-1 · Playable</span><span class="monitor__knobs"><b></b><b></b><b></b></span></div>
-          <div class="monitor__stand"></div>
-        </div>
-        <div class="monitor__screen">
+  <h1 class="hero__title">
+    <span class="line"><span>Playable</span></span>
+    <span class="line"><span>worlds <em>you</em></span></span>
+    <span class="line"><span>can enter.</span></span>
+  </h1>
 
-          <!-- the hero (the first picture on the screen) -->
-          <div class="scene hero is-on" id="sceneHero">
-            <div class="hero__grid"></div><div class="hero__plus"></div>
-            <div class="hero__ghost" aria-hidden="true">HJ</div>
-            <h1 class="hero__name"><span class="a">Himanshu</span> <span class="b">Joshi</span></h1>
-            <svg class="hero__fallback" id="heroFallback" viewBox="0 0 440 370" aria-hidden="true" hidden>{{ monogram() }}</svg>
-            <canvas class="hero__canvas" id="glass" aria-hidden="true"></canvas>
-            <div class="hero__roles">{% for r in lines('home_roles') %}<span>{{ r }}</span>{% endfor %}</div>
-            <div class="hero__hint"><span>Scroll</span><i></i></div>
-          </div>
-
-          <!-- selected playables (what the screen shows after you push in) -->
-          <div class="scene work" id="sceneWork" aria-label="Selected playables">
-            <div class="work__text">
-              <h2 class="work__title">Selected<br>playables</h2>
-              <ul class="work__list" id="wList">{% for p in playables %}<li><button type="button" data-i="{{ loop.index0 }}">{{ p.title }}</button></li>{% endfor %}</ul>
-              <div class="work__now">
-                <h3 id="wTitle">{{ playables[0].title if playables }}</h3>
-                <p class="work__meta" id="wMeta">HTML5 playable</p>
-                <div class="work__acts">
-                  <button class="btn" type="button" id="wPlay">▶ Play</button>
-                  <button class="btn btn--ghost btn--sm" type="button" id="wFull">Fullscreen</button>
-                </div>
-                <p class="work__hint">Scroll to browse. Click the screen to play.</p>
-              </div>
-            </div>
-            <div class="phones" id="phones">
-              {% for p in playables %}
-              <div class="phone" data-i="{{ loop.index0 }}" data-src="{{ url_for('play', slug=p.slug) }}" data-title="{{ p.title }}" data-by="{{ 'Playframe Interactive' if p.source == 'playframe' else 'Himanshu Joshi' }}" data-far="1">
-                <div class="phone__card"><b>{{ '%02d' % loop.index }}</b><span>{{ p.title }}</span></div>
-                <div class="phone__veil"><span>▶ PLAY</span></div>
-                <button class="phone__stop" type="button" aria-label="Stop">✕</button>
-              </div>
-              {% endfor %}
-            </div>
-            <div class="work__count"><b id="wNum">01</b> / {{ '%02d' % (playables|length) }}</div>
-          </div>
-          <div class="monitor__glare"></div>
-        </div>
-      </div>
+  <div class="hero__bar">
+    <div>
+      <div class="rule"><a href="{{ url_for('playables') }}">Try the playables →</a></div>
+      <div class="rule"><a href="{{ url_for('playables') }}">Playables</a><a href="{{ url_for('works') }}">Mini projects</a><a href="{{ url_for('apps') }}">Apps</a><a href="{{ url_for('about') }}">About</a></div>
     </div>
-  </section>
-
-  <!-- 2 · mini projects: a 3D coverflow -->
-  <section class="band" id="projects" aria-label="Mini projects">
-    <div class="band__head">
-      <div><span class="eyebrow">02 / Mini projects</span><h2 class="band__title">Mini projects</h2></div>
-      <div class="filters" id="flowFilters" role="group" aria-label="Filter projects">
-        <button class="chip on" type="button" data-f="all">All <sup>{{ works|length }}</sup></button>
-        {% for c in cats %}<button class="chip" type="button" data-f="{{ c }}">{{ c }} <sup>{{ works|selectattr('cat', 'equalto', c)|list|length }}</sup></button>{% endfor %}
-      </div>
+    <div>
+      <div class="rule hint"><span>Tap or click: scatter the cubes</span></div>
+      <div class="rule hint"><span>Drag: rotate them</span></div>
     </div>
-    <div class="flow" id="flow" aria-roledescription="carousel" aria-label="Mini projects">
-      {% for w in works %}
-      <a class="flow__card" href="{{ w.link }}" data-cat="{{ w.cat }}" data-title="{{ w.title }}" data-text="{{ w.text }}" data-tools="{{ w.tools|join(', ') }}" data-play="{{ 1 if w.playable else 0 }}">
-        <img src="{{ url_for('static', filename='assets/images/' + w.img) }}" alt="" loading="lazy" draggable="false">
-        {% if w.playable %}<span class="flow__tag">▶ PLAY</span>{% endif %}
-        <h3>{{ w.title }}</h3>
-      </a>
-      {% endfor %}
-    </div>
-    <div class="flow__cap" aria-live="polite"><small id="fSmall"></small><h3 id="fTitle"></h3></div>
-    <div class="flow__ctl"><button class="round" type="button" id="fPrev" aria-label="Previous project">‹</button><span>Drag or use the arrow keys. Click to open.</span><button class="round" type="button" id="fNext" aria-label="Next project">›</button></div>
-  </section>
-
-  <!-- 3 · the book -->
-  {% set p0 %}<div class="pg l" data-n="02"><h3><small>About me</small>Contents</h3><ol><li><b>01</b>Playable ads</li><li><b>02</b>Games, AR &amp; VR</li><li><b>03</b>Always learning</li><li><b>04</b>By the numbers</li><li><b>05</b>Say hello</li></ol></div>{% endset %}
-  {% set p1 %}<div class="pg r" data-n="03"><h3><small>Hello</small>Turn the pages</h3>{% if t('about_p1') %}<p>{{ rich('about_p1') }}</p>{% endif %}</div>{% endset %}
-  {% set p2 %}<div class="pg l" data-n="04"><div class="big">01</div><h3>Playable ads</h3></div>{% endset %}
-  {% set p3 %}<div class="pg r" data-n="05">{% if t('about_p2') %}<p>{{ rich('about_p2') }}</p>{% endif %}<a class="lnk" href="{{ url_for('playables') }}">Try the playables</a></div>{% endset %}
-  {% set p4 %}<div class="pg l" data-n="06"><div class="big">02</div><h3>Games, AR &amp; VR</h3></div>{% endset %}
-  {% set p5 %}<div class="pg r" data-n="07">{% if t('about_p3') %}<p>{{ rich('about_p3') }}</p>{% endif %}<a class="lnk" href="{{ url_for('works') }}">See the mini projects</a></div>{% endset %}
-  {% set p6 %}<div class="pg l" data-n="08"><div class="big">03</div><h3>Always learning</h3></div>{% endset %}
-  {% set p7 %}<div class="pg r" data-n="09">{% if t('about_p4') %}<p>{{ rich('about_p4') }}</p>{% endif %}<div class="tags">{% for s in skills() %}<span{% if loop.first %} class="tag-cat"{% endif %}>{{ s }}</span>{% endfor %}</div></div>{% endset %}
-  {% set p8 %}<div class="pg l" data-n="10"><div class="big">04</div><h3>By the numbers</h3></div>{% endset %}
-  {% set p9 %}<div class="pg r" data-n="11"><div class="nums"><h3><span class="big">{{ playables|length }}</span><small>Playables</small></h3><h3><span class="big">{{ works|length }}</span><small>Mini projects</small></h3><h3><span class="big">{{ apps|length }}</span><small>Downloadable games</small></h3></div><a class="lnk" href="#contact">05 · Say hello</a></div>{% endset %}
-  {% set pages = [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9] %}
-  <section class="book-sec" id="process" aria-label="About me">
-    <div class="band__head"><div><span class="eyebrow">03 / About</span><h2 class="band__title">About me</h2></div></div>
-    <div class="book-wrap">
-      <div class="book" id="book" role="group" aria-label="Book, use the arrow buttons to turn the pages">
-        <div class="book__half l">{{ pages[0] }}</div>
-        <div class="book__half r">{{ pages[9] }}</div>
-        {% for i in range(4) %}
-        <div class="leaf" data-i="{{ i }}"><div class="leaf__front">{{ pages[2 * i + 1] }}</div><div class="leaf__back">{{ pages[2 * i + 2] }}</div></div>
-        {% endfor %}
-      </div>
-      <div class="book-m" aria-label="Pages">{% for pg in pages %}{{ pg }}{% endfor %}</div>
-      <div class="book__ctl d"><button class="round" type="button" id="bPrev" aria-label="Previous page">‹</button><span id="bNum">1 / 5</span><button class="round" type="button" id="bNext" aria-label="Next page">›</button></div>
-    </div>
-  </section>
-
-  <!-- 4 · contact -->
-  <section class="talk" id="contact">
-    <div class="talk__grid">
-      <div>
-        <span class="eyebrow">04 / Contact</span>
-        <h2 class="talk__h"><span>Got an idea?</span><span class="b">Let's build it.</span></h2>
-        <p class="page__lead" style="margin-bottom:26px">{{ rich('contact_lead') }}</p>
-        <div class="talk__rows">
-          <div class="mail"><small>Email</small><a href="mailto:{{ t('contact_email') }}">{{ t('contact_email') }}</a><button type="button" data-copy="{{ t('contact_email') }}">Copy</button></div>
-          <div class="mail"><small>Phone</small><a href="{{ phone_href(t('contact_phone')) }}">{{ t('contact_phone') }}</a></div>
-          <div class="mail"><small>Elsewhere</small><a href="{{ t('linkedin_url') }}" target="_blank" rel="noopener">LinkedIn ↗</a><a href="{{ t('instagram_url') }}" target="_blank" rel="noopener">Instagram ↗</a></div>
-        </div>
-      </div>
-      <form class="talk__form" action="{{ url_for('submit_form') }}" method="post">
-        <h3>Send a message</h3>
-        {% if request.args.get('error') == '1' %}<p class="form-error" role="alert">Please fill in your name, a valid email and a message.</p>{% endif %}
-        {% if request.args.get('error') == '2' %}<p class="form-error" role="alert">You have sent a few messages already. Please try again a little later, or email me directly.</p>{% endif %}
-        <label class="field"><span>YOUR NAME</span><input name="name" type="text" required maxlength="100" autocomplete="name"></label>
-        <label class="field"><span>YOUR EMAIL</span><input name="email" type="email" required maxlength="150" autocomplete="email"></label>
-        <label class="field"><span>SUBJECT</span><input name="subject" type="text" maxlength="150"></label>
-        <label class="field"><span>MESSAGE</span><textarea name="message" rows="4" required maxlength="5000"></textarea></label>
-        <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
-        <button class="btn" type="submit">Send message →</button>
-      </form>
-    </div>
-    <div class="talk__foot">
-      <div><span class="eyebrow">What I do</span><ul style="margin-top:14px">{% for s in skills() %}<li>{{ s }}</li>{% endfor %}</ul></div>
-      <div><span class="status">{{ t('contact_status') }}</span></div>
-      <div><span class="eyebrow">Explore</span><ul style="margin-top:14px"><li><a href="{{ url_for('playables') }}">Playables</a></li><li><a href="{{ url_for('works') }}">Mini projects</a></li><li><a href="{{ url_for('apps') }}">Apps</a></li><li><a href="{{ url_for('about') }}">About</a></li></ul></div>
-    </div>
-    <div class="talk__base"><span>© {{ year }} Himanshu Joshi</span><a class="top" href="#top">Back to top <i>↑</i></a></div>
-  </section>
+  </div>
 </main>
-
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Fullscreen playable">
-  <div class="modal__bar"><strong id="modalTitle"></strong><button type="button" id="modalClose">CLOSE ✕</button></div>
-  <div class="modal__stage"></div>
-</div>
 {% endblock %}
 
 {% block scripts %}
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js"}}</script>
-<script type="module">
-  import * as THREE from "three";
-  import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/loaders/GLTFLoader.js";
-  window.THREE = THREE; window.GLTFLoader = GLTFLoader; window.dispatchEvent(new Event("hj:three"));
-</script>
-<script src="{{ url_for('static', filename='js/home.js') }}?v=5"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 {% endblock %}
