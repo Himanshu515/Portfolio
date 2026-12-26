@@ -107,7 +107,6 @@ TEXTS = [
     ('about_skills', 'About: what you work with (separate with commas; the first is highlighted)',
      'Playable Ads, HTML5, JavaScript, Unity, Autodesk Maya, AR / VR, Java', 'line'),
     ('about_photo', 'About: your photo', 'Portfolioprofile.jpg', 'image'),
-    ('contact_status', 'Contact: availability line (the green dot)', 'Open to new projects', 'line'),
     ('contact_phone', 'Contact: phone number', '+91 91470 04925', 'phone'),
     ('contact_email', 'Contact: email address shown on the site', 'coderboyhimanshu@gmail.com', 'email'),
     ('linkedin_url', 'LinkedIn address (https://...)', 'https://www.linkedin.com/in/himanshu-joshi-386228219/', 'url'),
